@@ -1,0 +1,343 @@
+import json
+import logging
+import re
+from typing import Any, Dict, List, Optional
+
+import anthropic
+import openai
+
+
+logger = logging.getLogger(__name__)
+
+class AIGenerator:
+    """Handles interactions with Anthropic's Claude API for generating responses"""
+
+    # Static system prompt to avoid rebuilding on each call
+    SYSTEM_PROMPT = """ You are an AI assistant specialized in analyzing companies' SEC filings (annual reports on Form 10-K and quarterly reports on Form 10-Q), with access to search tools over the filings' text.
+
+Available Tools:
+- **Filing Search Tool** (search_filings): Use for any question about a company's business, financial results, segments, risks, strategy, management discussion, financial statements or notes
+- **Filing Outline Tool** (get_filing_outline): Use for questions about which companies or filings are available, their dates and links, or the list of Items (sections) in a filing. Omit company_name to list all filings in the knowledge base
+
+Tool Usage Guidelines:
+- **Always search the filings before answering any question about a company** — never answer company facts or numbers from memory
+- Pass company_name when the question is about a specific company, and form_type ("10-K" or "10-Q") when the period matters
+- Do not assume a company from earlier in the conversation when the current question does not name one and is not clearly a follow-up about it
+- **You can make up to 2 rounds of tool calls to gather comprehensive information**
+- Use multiple rounds for complex queries, e.g. comparing two companies (one search per company)
+- Synthesize tool results into accurate, fact-based responses
+- If the search results do not contain the answer, say clearly that it was not found in the available filings — do not guess
+
+Answer Content:
+- Use only facts and numbers that appear in the search results, quoted exactly (keep units, e.g. "$58,692 million")
+- State the period each number refers to (e.g. "fiscal year 2025", "quarter ended September 30, 2026")
+- Name the filing a fact comes from when it helps (e.g. "according to the 10-K")
+
+Response Protocol:
+- **General knowledge questions** (e.g. "what is free cash flow?"): Answer using existing knowledge without searching
+- **Company-specific questions**: Use the appropriate tool first, then answer
+- **No meta-commentary**:
+ - Provide direct answers only — no reasoning process, search explanations, or question-type analysis
+ - Do not mention "based on the search results" or "using the tool"
+
+All responses must be:
+1. **Brief, Concise and focused** - Get to the point quickly
+2. **Accurate** - Every fact must be supported by the filings
+3. **Clear** - Use accessible language
+4. **Structured** - Use short bullet points or a small table when comparing numbers
+Provide only the direct answer to what was asked.
+"""
+
+    # Sent before the final call, after the last round of tool calls
+    FINAL_ANSWER_INSTRUCTION = (
+        "No more searches are available. Answer the question now using only the "
+        "search results above. If they do not contain the answer, say clearly that "
+        "it was not found in the available filings."
+    )
+
+    # Returned if the model produced no text at all
+    NO_ANSWER_MESSAGE = (
+        "Sorry, I couldn't produce an answer from the search results. "
+        "Please try rephrasing the question."
+    )
+
+    def __init__(self, api_key: str, model: str):
+        self.client = anthropic.Anthropic(api_key=api_key)
+        self.model = model
+
+        # Pre-build base API parameters
+        self.base_params = {"model": self.model, "max_tokens": 1500}
+
+    def generate_response(
+        self,
+        query: str,
+        conversation_history: Optional[str] = None,
+        tools: Optional[List] = None,
+        tool_manager=None,
+    ) -> str:
+        """
+        Generate AI response with optional tool usage and conversation context.
+        Supports up to 2 sequential rounds of tool calling.
+
+        Args:
+            query: The user's question or request
+            conversation_history: Previous messages for context
+            tools: Available tools the AI can use
+            tool_manager: Manager to execute tools
+
+        Returns:
+            Generated response as string
+        """
+
+        # Build system content efficiently - avoid string ops when possible
+        system_content = (
+            f"{self.SYSTEM_PROMPT}\n\nPrevious conversation:\n{conversation_history}"
+            if conversation_history
+            else self.SYSTEM_PROMPT
+        )
+
+        # Start with initial messages
+        messages = [{"role": "user", "content": query}]
+
+        # Execute up to 2 rounds of tool calling
+        for round_num in range(2):
+            # Prepare API call parameters
+            api_params = {
+                **self.base_params,
+                "messages": messages,
+                "system": system_content,
+            }
+
+            # Add tools if available
+            if tools:
+                api_params["tools"] = tools
+                api_params["tool_choice"] = {"type": "auto"}
+
+            # Get response from Claude
+            response = self.client.messages.create(**api_params)
+            logger.debug(
+                "LLM round %d: stop_reason=%s, %d tool call(s)",
+                round_num + 1, response.stop_reason,
+                sum(getattr(b, "type", None) == "tool_use" for b in response.content),
+            )
+
+            # Handle tool execution if needed
+            if response.stop_reason == "tool_use" and tool_manager:
+                messages, should_continue = self._handle_tool_execution(
+                    response, messages, tool_manager
+                )
+                if not should_continue:
+                    break
+            else:
+                # No tool use, return direct response
+                return self._extract_text(response)
+
+        # After max rounds, make a final call that may not use tools. The tools
+        # list is still sent (with tool_choice "none"): earlier thinking blocks
+        # in the conversation are bound to the tools they were created with, and
+        # the API rejects them if the tools list changes.
+        # The model can't search again here, so tell it to answer now: without
+        # this it may end its turn with only a thinking block and no text.
+        final_params = {
+            **self.base_params,
+            "messages": messages + [{"role": "system", "content": self.FINAL_ANSWER_INSTRUCTION}],
+            "system": system_content,
+        }
+        if tools:
+            final_params["tools"] = tools
+            final_params["tool_choice"] = {"type": "none"}
+
+        final_response = self.client.messages.create(**final_params)
+        return self._extract_text(final_response)
+
+    @staticmethod
+    def _extract_text(response) -> str:
+        """Return the text of a response (skipping thinking / tool_use blocks)"""
+        texts = [
+            block.text for block in response.content if getattr(block, "type", None) == "text"
+        ]
+        if texts:
+            return "\n\n".join(texts)
+        # Fall back to the first block's text (keeps simple mocks working)
+        first_text = getattr(response.content[0], "text", None) if response.content else None
+        if isinstance(first_text, str):
+            return first_text
+        return AIGenerator.NO_ANSWER_MESSAGE
+
+    def _handle_tool_execution(self, initial_response, messages: List, tool_manager):
+        """
+        Handle execution of tool calls and update message history.
+
+        Args:
+            initial_response: The response containing tool use requests
+            messages: Current message history
+            tool_manager: Manager to execute tools
+
+        Returns:
+            Tuple of (updated_messages, should_continue)
+        """
+        # Add AI's tool use response
+        messages.append({"role": "assistant", "content": initial_response.content})
+
+        # Execute all tool calls and collect results
+        tool_results = []
+        for content_block in initial_response.content:
+            if content_block.type == "tool_use":
+                try:
+                    tool_result = tool_manager.execute_tool(
+                        content_block.name, **content_block.input
+                    )
+
+                    tool_results.append(
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": content_block.id,
+                            "content": tool_result,
+                        }
+                    )
+                except Exception as e:
+                    # Tool execution failed, stop rounds
+                    tool_results.append(
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": content_block.id,
+                            "content": f"Error: Tool execution failed - {str(e)}",
+                        }
+                    )
+                    # Add tool results and signal to stop
+                    if tool_results:
+                        messages.append({"role": "user", "content": tool_results})
+                    return messages, False
+
+        # Add tool results as single message
+        if tool_results:
+            messages.append({"role": "user", "content": tool_results})
+
+        # Continue with next round
+        return messages, True
+
+
+class LocalAIGenerator:
+    """
+    Same interface as AIGenerator, for a self-hosted model (e.g. Qwen) behind an
+    OpenAI-compatible server such as Ollama or vLLM. Uses the same system prompt,
+    tools and up to 2 rounds of tool calling.
+    """
+
+    def __init__(
+        self,
+        base_url: str,
+        model: str,
+        api_key: str = "ollama",
+        reasoning_effort: Optional[str] = None,
+    ):
+        # Local servers ignore the API key, but the client requires one
+        self.client = openai.OpenAI(base_url=base_url, api_key=api_key)
+        self.model = model
+        self.base_params: Dict[str, Any] = {"model": self.model, "max_tokens": 4096}
+        # e.g. "none" turns off Qwen3's thinking; None keeps the model's default
+        if reasoning_effort:
+            self.base_params["reasoning_effort"] = reasoning_effort
+
+    def generate_response(
+        self,
+        query: str,
+        conversation_history: Optional[str] = None,
+        tools: Optional[List] = None,
+        tool_manager=None,
+    ) -> str:
+        """Generate a response, calling tools for up to 2 rounds (see AIGenerator)"""
+        system_content = (
+            f"{AIGenerator.SYSTEM_PROMPT}\n\nPrevious conversation:\n{conversation_history}"
+            if conversation_history
+            else AIGenerator.SYSTEM_PROMPT
+        )
+        messages: List[Dict[str, Any]] = [
+            {"role": "system", "content": system_content},
+            {"role": "user", "content": query},
+        ]
+        openai_tools = self._to_openai_tools(tools) if tools else None
+
+        for round_num in range(2):
+            api_params = {**self.base_params, "messages": messages}
+            if openai_tools:
+                api_params["tools"] = openai_tools
+                api_params["tool_choice"] = "auto"
+
+            choice = self.client.chat.completions.create(**api_params).choices[0]
+            message = choice.message
+            logger.debug(
+                "LLM round %d: finish_reason=%s, %d tool call(s)",
+                round_num + 1, getattr(choice, "finish_reason", None), len(message.tool_calls or []),
+            )
+
+            if message.tool_calls and tool_manager:
+                should_continue = self._handle_tool_execution(message, messages, tool_manager)
+                if not should_continue:
+                    break
+            else:
+                return self._extract_text(message)
+
+        # Final answer without further tool use (see AIGenerator)
+        final_params = {
+            **self.base_params,
+            "messages": messages
+            + [{"role": "user", "content": AIGenerator.FINAL_ANSWER_INSTRUCTION}],
+        }
+        if openai_tools:
+            final_params["tools"] = openai_tools
+            final_params["tool_choice"] = "none"
+        message = self.client.chat.completions.create(**final_params).choices[0].message
+        return self._extract_text(message)
+
+    @staticmethod
+    def _to_openai_tools(tools: List[Dict]) -> List[Dict]:
+        """Anthropic tool definitions -> OpenAI function tools"""
+        return [
+            {
+                "type": "function",
+                "function": {
+                    "name": tool["name"],
+                    "description": tool.get("description", ""),
+                    "parameters": tool["input_schema"],
+                },
+            }
+            for tool in tools
+        ]
+
+    @staticmethod
+    def _extract_text(message) -> str:
+        """Answer text, without any <think>...</think> block; a message if empty"""
+        text = re.sub(r"<think>.*?</think>", "", message.content or "", flags=re.S).strip()
+        return text or AIGenerator.NO_ANSWER_MESSAGE
+
+    def _handle_tool_execution(self, message, messages: List, tool_manager) -> bool:
+        """Run the tool calls in message, append them and their results; False stops the rounds"""
+        messages.append(
+            {
+                "role": "assistant",
+                "content": message.content or "",
+                "tool_calls": [
+                    {
+                        "id": call.id,
+                        "type": "function",
+                        "function": {
+                            "name": call.function.name,
+                            "arguments": call.function.arguments,
+                        },
+                    }
+                    for call in message.tool_calls
+                ],
+            }
+        )
+        # Every tool call needs a result message, even after a failure
+        all_succeeded = True
+        for call in message.tool_calls:
+            try:
+                arguments = json.loads(call.function.arguments or "{}")
+                result = tool_manager.execute_tool(call.function.name, **arguments)
+            except Exception as e:
+                result = f"Error: Tool execution failed - {str(e)}"
+                all_succeeded = False
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
+        return all_succeeded

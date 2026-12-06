@@ -1,0 +1,97 @@
+[project]
+name = "edgar-rag"
+version = "0.1.0"
+description = "RAG system over SEC 10-K/10-Q filings with clickable passage-level citations"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "anthropic>=2.17.0",
+    "edgartools>=6.5.0",
+    "fastapi>=0.165.1",
+    "httpx>=0.28.1",
+    "lxml>=6.2.1",
+    "openai>=3.65.0",
+    "pandas>=3.1.2",
+    "pytest>=9.2.0",
+    "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.34",
+    "requests>=2.34.2",
+    "sentence-transformers>=6.3.0",
+    "tqdm>=4.70.1",
+    "uvicorn>=0.55.0",
+    "weaviate-client>=4.25.1",
+    "yfinance>=1.8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "-v",
+    "--tb=short",
+    "--strict-markers",
+    "--disable-warnings",
+    "--color=yes"
+]
+markers = [
+    "unit: marks tests as unit tests",
+    "integration: marks tests as integration tests",
+    "api: marks tests as API tests",
+    "slow: marks tests as slow running"
+]
+
+[dependency-groups]
+dev = [
+    "black>=25.1.0",
+    "flake8>=7.3.0",
+    "isort>=6.0.1",
+    "mypy>=1.17.1",
+    "pytest-playwright>=0.10.0",
+]
+
+[tool.black]
+line-length = 88
+target-version = ['py313']
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  # directories
+  \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | build
+  | dist
+)/
+'''
+
+[tool.isort]
+profile = "black"
+multi_line_output = 3
+line_length = 88
+known_first_party = ["backend"]
+
+[tool.flake8]
+max-line-length = 88
+extend-ignore = ["E203", "W503"]
+exclude = [".git", "__pycache__", ".venv", "build", "dist"]
+
+[tool.mypy]
+python_version = "3.13"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+warn_unreachable = true
+strict_equality = true
+exclude = ["build", "dist", ".venv"]

@@ -1,0 +1,11 @@
+ticker,name,sector,sub_industry,cik,market_cap
+AAPL,Apple Inc.,Information Technology,"Technology Hardware, Storage & Peripherals",320193,5100069450294.8
+NVDA,Nvidia,Information Technology,Semiconductors,1045810,3663582869476.3184
+GOOGL,Alphabet Inc. (Class A),Communication Services,Interactive Media & Services,1652044,3585299280029.297
+MSFT,Microsoft,Information Technology,Systems Software,789019,3538878815266.332
+AMZN,Amazon,Consumer Discretionary,Broadline Retail,1018724,2838124424375.4517
+TSLA,"Tesla, Inc.",Consumer Discretionary,Automobile Manufacturers,1318605,1678301481816.708
+META,Meta Platforms,Communication Services,Interactive Media & Services,1326801,1652098690609.7832
+AVGO,Broadcom,Information Technology,Semiconductors,1730168,1624752590925.1812
+LLY,Lilly (Eli),Health Care,Pharmaceuticals,59478,1256440446970.4597
+BRK.B,Berkshire Hathaway,Financials,Multi-Sector Holdings,1067983,1223638144120.0107

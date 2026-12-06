@@ -1,0 +1,40 @@
+# Environment variables
+.env
+backend/.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# Local caches
+.pytest_cache/
+.venv/
+
+# Uploads
+uploads/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+# LaTeX build output (report/build.py)
+report/*.aux
+report/*.log
+report/body.tex
+
+# Office lock files and the course template
+~$*
+W12-F26 - Final Projects.pptx

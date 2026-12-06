@@ -1,0 +1,125 @@
+"""
+Minimal evaluation: run the questions in evals/questions.json through the RAG
+system with the configured LLM, check each answer, and print accuracy and
+latency per category. Run it once per model, then compare the saved results.
+
+Usage (from the repo root, Weaviate running):
+    uv run python scripts/run_eval.py                       # run all questions
+    uv run python scripts/run_eval.py --ids num-01,cmp-02   # run a few
+    uv run python scripts/run_eval.py --compare evals/results/a.json evals/results/b.json
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+from collections import defaultdict
+from datetime import datetime
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(os.path.join(ROOT, "backend"))
+
+REFUSAL_PHRASES = ["not found", "not available", "no information", "does not contain",
+                   "do not contain", "doesn't contain", "not included", "not in the",
+                   "unable to find", "couldn't find", "could not find", "not have",
+                   "don't give", "do not give", "doesn't give", "does not give",
+                   "don't report", "do not report", "doesn't report", "does not report",
+                   "don't include", "do not include", "doesn't include", "does not include",
+                   "not provided", "aren't in", "isn't in", "not mentioned", "did not find",
+                   "do not provide", "does not provide", "doesn't provide"]
+
+
+def fact_present(fact: str, answer: str) -> bool:
+    """Numbers like '478,834' (in millions) also match '478834' or '$478.8 billion'"""
+    if re.fullmatch(r"[\d,]+", fact):
+        digits = fact.replace(",", "")
+        plain = answer.replace(",", "")
+        billions = f"{int(digits) / 1000:.1f}"
+        return digits in plain or billions in plain
+    return fact.lower() in answer.lower()
+
+
+def is_correct(q: dict, answer: str, sources: list) -> bool:
+    if q["category"] == "unanswerable":
+        return any(p in answer.lower() for p in REFUSAL_PHRASES)
+    facts_ok = all(fact_present(f, answer) for f in q["key_facts"])
+    if q["category"] == "general":
+        return facts_ok and not sources  # should answer without searching
+    return facts_ok
+
+
+def run(args):
+    from config import config, setup_logging
+    from rag_system import RAGSystem
+
+    setup_logging(config.LOG_LEVEL)  # LOG_LEVEL=DEBUG prints every tool call and ranked result
+
+    questions = json.load(open(os.path.join(ROOT, "evals", "questions.json")))
+    if args.ids:
+        questions = [q for q in questions if q["id"] in args.ids.split(",")]
+
+    rag = RAGSystem(config)
+    records = []
+    for q in questions:
+        start = time.time()
+        try:
+            answer, sources, _ = rag.query(q["question"])
+            error = None
+        except Exception as e:
+            answer, sources, error = "", [], repr(e)
+        record = {**q, "answer": answer, "sources": sources, "error": error,
+                  "tool_calls": list(rag.tool_manager.last_tool_calls),
+                  "latency_s": round(time.time() - start, 2),
+                  "correct": error is None and is_correct(q, answer, sources)}
+        records.append(record)
+        print(f"{q['id']:<8} {'OK ' if record['correct'] else 'BAD'} {record['latency_s']:>6}s  {error or ''}")
+
+    model = config.llm_model_name
+    if args.retrieval_tag:
+        model += f" alpha={config.HYBRID_ALPHA} k={config.MAX_RESULTS}"
+    file_stem = re.sub(r"[^\w.-]+", "-", model).strip("-")
+    os.makedirs(os.path.join(ROOT, "evals", "results"), exist_ok=True)
+    path = os.path.join(ROOT, "evals", "results", f"{file_stem}_{datetime.now():%Y%m%d-%H%M%S}.json")
+    json.dump({"model": model, "records": records}, open(path, "w"), indent=2)
+    print(f"\nSaved {path}\n")
+    print(table([{"model": model, "records": records}]))
+
+
+def summarize(records: list) -> dict:
+    groups = defaultdict(list)
+    for r in records:
+        groups[r["category"]].append(r)
+        groups["overall"].append(r)
+    return {cat: (sum(r["correct"] for r in rs), len(rs),
+                  sum(r["latency_s"] for r in rs) / len(rs)) for cat, rs in groups.items()}
+
+
+def table(results: list) -> str:
+    """Markdown table: rows = categories, columns = accuracy / avg latency per model"""
+    summaries = [summarize(r["records"]) for r in results]
+    cats = list(summaries[0])
+    cats.append(cats.pop(cats.index("overall")))
+    header = "| Category | " + " | ".join(f"{r['model']} accuracy | {r['model']} avg latency" for r in results) + " |"
+    lines = [header, "|" + "---|" * (1 + 2 * len(results))]
+    for cat in cats:
+        cells = []
+        for s in summaries:
+            ok, n, latency = s.get(cat, (0, 0, 0))
+            cells.append(f"{ok}/{n} ({100 * ok / n:.0f}%) | {latency:.1f}s" if n else "- | -")
+        lines.append(f"| {cat} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--ids", help="comma-separated question ids")
+    parser.add_argument("--compare", nargs="+", help="results files to compare")
+    parser.add_argument("--retrieval-tag", action="store_true",
+                        help="add HYBRID_ALPHA and MAX_RESULTS to the model name, for retrieval sweeps")
+    args = parser.parse_args()
+    if args.compare:
+        print(table([json.load(open(p)) for p in args.compare]))
+    else:
+        run(args)

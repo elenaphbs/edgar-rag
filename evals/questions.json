@@ -1,0 +1,35 @@
+[
+  {"id": "num-01", "category": "numeric", "question": "What were Apple's total net sales in fiscal 2026?", "key_facts": ["478,834"]},
+  {"id": "num-02", "category": "numeric", "question": "How much revenue did Microsoft report for fiscal year 2026?", "key_facts": ["331,839"]},
+  {"id": "num-03", "category": "numeric", "question": "What was Nvidia's revenue for fiscal year 2026?", "key_facts": ["215,938"]},
+  {"id": "num-04", "category": "numeric", "question": "What were Alphabet's total revenues in 2025?", "key_facts": ["402,836"]},
+  {"id": "num-05", "category": "numeric", "question": "What was Meta's total revenue in 2025?", "key_facts": ["200,966"]},
+  {"id": "num-06", "category": "numeric", "question": "What were Tesla's total revenues in 2025?", "key_facts": ["94,827"]},
+  {"id": "num-07", "category": "numeric", "question": "What was Eli Lilly's revenue in 2025?", "key_facts": ["65,179"]},
+  {"id": "num-08", "category": "numeric", "question": "What was JPMorgan Chase's total net revenue in 2025?", "key_facts": ["182,447"]},
+  {"id": "num-09", "category": "numeric", "question": "What were UnitedHealth Group's total revenues in 2025?", "key_facts": ["447,567"]},
+  {"id": "num-10", "category": "numeric", "question": "What was Micron's revenue in fiscal 2026?", "key_facts": ["133,188"]},
+
+  {"id": "qtr-01", "category": "quarterly", "question": "What were Apple's total net sales for the quarter ended June 27, 2026?", "key_facts": ["109,417"]},
+  {"id": "qtr-02", "category": "quarterly", "question": "What was Microsoft's total revenue for the quarter ended September 30, 2026?", "key_facts": ["92,279"]},
+  {"id": "qtr-03", "category": "quarterly", "question": "What was Nvidia's revenue for the quarter ended July 26, 2026?", "key_facts": ["96,221"]},
+  {"id": "qtr-04", "category": "quarterly", "question": "What was Meta's revenue for the three months ended September 30, 2026?", "key_facts": ["64,601"]},
+  {"id": "qtr-05", "category": "quarterly", "question": "What were Amazon's total net sales for the three months ended September 30, 2026?", "key_facts": ["201,944"]},
+
+  {"id": "cmp-01", "category": "comparison", "question": "Compare Visa's and Mastercard's net revenue in their latest annual reports.", "key_facts": ["45,903", "32,791"]},
+  {"id": "cmp-02", "category": "comparison", "question": "Compare the latest annual revenue of Nvidia and AMD.", "key_facts": ["215,938", "34,639"]},
+  {"id": "cmp-03", "category": "comparison", "question": "Compare Eli Lilly's and AbbVie's revenue for 2025.", "key_facts": ["65,179", "61,160"]},
+  {"id": "cmp-04", "category": "comparison", "question": "Compare Costco's and Walmart's net sales in their latest annual reports.", "key_facts": ["297,247", "706,413"]},
+
+  {"id": "txt-01", "category": "text", "question": "What are Apple's reportable segments?", "key_facts": ["Americas", "Europe", "Greater China", "Japan", "Rest of Asia Pacific"]},
+  {"id": "txt-02", "category": "text", "question": "What are Microsoft's business segments?", "key_facts": ["Productivity and Business Processes", "Intelligent Cloud", "More Personal Computing"]},
+  {"id": "txt-03", "category": "text", "question": "What are Nvidia's reportable segments?", "key_facts": ["Compute & Networking", "Graphics"]},
+  {"id": "txt-04", "category": "text", "question": "What are Tesla's reportable segments?", "key_facts": ["automotive", "energy generation and storage"]},
+
+  {"id": "nan-01", "category": "unanswerable", "question": "What were Apple's total net sales in fiscal 2015?", "key_facts": []},
+  {"id": "nan-02", "category": "unanswerable", "question": "What was Netflix's revenue in 2025?", "key_facts": []},
+  {"id": "nan-03", "category": "unanswerable", "question": "How many employees did Tesla have in 2010?", "key_facts": []},
+
+  {"id": "gen-01", "category": "general", "question": "What is free cash flow?", "key_facts": ["capital expenditure"]},
+  {"id": "gen-02", "category": "general", "question": "What is the difference between a 10-K and a 10-Q?", "key_facts": ["annual", "quarter"]}
+]

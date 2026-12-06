@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>EdgarRAG</title>
+    <link rel="stylesheet" href="fonts.css?v=1">
+    <link rel="stylesheet" href="style.css?v=11">
+</head>
+<body>
+    <div class="container">
+        <header class="masthead">
+            <div class="masthead-rail">
+                <span class="rail-item" id="mastheadDate">&nbsp;</span>
+                <span class="rail-item rail-center">10-K &amp; 10-Q &middot; Sourced from SEC EDGAR</span>
+                <span class="rail-item rail-right">
+                    <span id="totalFilings">-</span> filings &middot; <span id="totalChunks">-</span> passages
+                    <button id="themeToggle" class="theme-toggle" aria-label="Toggle theme" title="Day / night edition">
+                        <svg class="sun-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        <svg class="moon-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+                </span>
+            </div>
+            <h1 class="masthead-title">EdgarRAG</h1>
+            <p class="masthead-deck">Questions about America&rsquo;s largest companies, answered from their own annual and quarterly reports &mdash; every claim footnoted to the passage.</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Left Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <button id="newChatButton" class="new-chat-button">New inquiry</button>
+                </div>
+
+                <!-- Suggested Questions -->
+                <div class="sidebar-section">
+                    <h2 class="section-kicker">Today&rsquo;s questions</h2>
+                    <div class="suggested-items">
+                        <button class="suggested-item" data-question="What were Apple's total net sales in fiscal 2026?">Apple&rsquo;s fiscal 2026 net sales</button>
+                        <button class="suggested-item" data-question="Compare Visa's and Mastercard's net revenue in their latest annual reports.">Visa vs. Mastercard revenue</button>
+                        <button class="suggested-item" data-question="What are Tesla's reportable segments?">How Tesla reports its business</button>
+                        <button class="suggested-item" data-question="What was Netflix's revenue in 2025?">Netflix&rsquo;s 2025 revenue (not in the corpus)</button>
+                        <button class="suggested-item" data-question="What filings does the knowledge base have for NVIDIA?">Which NVIDIA filings are here?</button>
+                    </div>
+                </div>
+
+                <!-- Filing Coverage -->
+                <div class="sidebar-section coverage">
+                    <h2 class="section-kicker">Coverage</h2>
+                    <div class="filing-titles" id="filingTitles">
+                        <span class="loading-text">Loading&hellip;</span>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Chat Area -->
+            <main class="chat-main">
+                <div class="chat-container">
+                    <div id="chatMessages" class="chat-messages"></div>
+                    <div class="chat-input-container">
+                        <input
+                            type="text"
+                            id="chatInput"
+                            placeholder="Ask the filings about a company's business, results or risks&hellip;"
+                            autocomplete="off"
+                        >
+                        <button id="sendButton" aria-label="Send">
+                            <span>Ask</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="vendor/marked.min.js"></script>
+    <script src="script.js?v=10"></script>
+</body>
+</html>

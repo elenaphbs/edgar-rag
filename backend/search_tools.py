@@ -1,0 +1,275 @@
+import logging
+from abc import ABC, abstractmethod
+from typing import Any, Dict, Optional, Protocol
+
+from citation import cite
+from vector_store import SearchResults, VectorStore
+
+logger = logging.getLogger(__name__)
+
+
+class Tool(ABC):
+    """Abstract base class for all tools"""
+
+    @abstractmethod
+    def get_tool_definition(self) -> Dict[str, Any]:
+        """Return Anthropic tool definition for this tool"""
+        pass
+
+    @abstractmethod
+    def execute(self, **kwargs) -> str:
+        """Execute the tool with given parameters"""
+        pass
+
+
+class FilingSearchTool(Tool):
+    """Tool for searching SEC filing content with company name resolution"""
+
+    def __init__(self, vector_store: VectorStore):
+        self.store = vector_store
+        self.last_sources = []  # Track sources from last search
+        self.last_source_links = []  # Track passage links from last search
+
+    def get_tool_definition(self) -> Dict[str, Any]:
+        """Return Anthropic tool definition for this tool"""
+        return {
+            "name": "search_filings",
+            "description": "Search the text of companies' SEC 10-K and 10-Q filings (business, risk factors, MD&A, financial statements and notes) with company and filing type filtering",
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "What to search for in the filings, e.g. 'Google Cloud revenue growth'",
+                    },
+                    "company_name": {
+                        "type": "string",
+                        "description": "Company name or ticker (e.g. 'Alphabet', 'MSFT', 'Tesla')",
+                    },
+                    "form_type": {
+                        "type": "string",
+                        "enum": ["10-K", "10-Q"],
+                        "description": "10-K for the annual report, 10-Q for the latest quarterly report",
+                    },
+                },
+                "required": ["query"],
+            },
+        }
+
+    def execute(
+        self,
+        query: str,
+        company_name: Optional[str] = None,
+        form_type: Optional[str] = None,
+    ) -> str:
+        """
+        Execute the search tool with given parameters.
+
+        Args:
+            query: What to search for
+            company_name: Optional company filter
+            form_type: Optional filing type filter
+
+        Returns:
+            Formatted search results or error message
+        """
+
+        # Use the vector store's unified search interface
+        results = self.store.search(
+            query=query, company_name=company_name, form_type=form_type
+        )
+
+        # Handle errors
+        if results.error:
+            return results.error
+
+        # Handle empty results
+        if results.is_empty():
+            filter_info = ""
+            if company_name:
+                filter_info += f" for company '{company_name}'"
+            if form_type:
+                filter_info += f" in {form_type} filings"
+            return f"No relevant content found{filter_info}."
+
+        # Format and return results
+        return self._format_results(results)
+
+    def _format_results(self, results: SearchResults) -> str:
+        """Format search results with filing and Item context"""
+        formatted = []
+        sources = []  # Track sources for the UI
+        source_links = []  # Track passage links for the UI
+
+        for doc, meta in zip(results.documents, results.metadata):
+            company = meta.get("company", "unknown")
+            form = meta.get("form", "")
+            period = meta.get("period_of_report", "")
+            item_number = meta.get("item_number")
+            section_title = meta.get("section_title")
+
+            # Build context header
+            header = f"[{company} {form} ({period})"
+            if item_number:
+                header += f" - Item {item_number}: {section_title}"
+            header += "]"
+
+            # Track source for the UI, with a link that highlights the passage
+            citation = cite(
+                {
+                    "text": doc,
+                    "url": meta.get("filing_link") or "",
+                    "company": company,
+                    "form": form,
+                    "period_of_report": period,
+                    "section": f"Item {item_number}" if item_number else None,
+                }
+            )
+            if meta.get("is_table"):
+                citation["label"] += " (table)"
+            sources.append(citation["label"])
+            source_links.append(citation["url"] if meta.get("filing_link") else None)
+
+            formatted.append(f"{header}\n{doc}")
+
+        # Store sources and links for retrieval. Accumulate across searches in
+        # the same query (e.g. one search per company when comparing two), so
+        # sources of the earlier search are not lost; reset_sources() clears them.
+        for source, link in zip(sources, source_links):
+            if (source, link) not in zip(self.last_sources, self.last_source_links):
+                self.last_sources.append(source)
+                self.last_source_links.append(link)
+
+        return "\n\n".join(formatted)
+
+
+class FilingOutlineTool(Tool):
+    """Tool for listing a company's filings and their Items (sections)"""
+
+    def __init__(self, vector_store: VectorStore):
+        self.store = vector_store
+
+    def get_tool_definition(self) -> Dict[str, Any]:
+        """Return Anthropic tool definition for this tool"""
+        return {
+            "name": "get_filing_outline",
+            "description": "List the filings in the knowledge base (company, form, period, filing date, link). Without company_name, lists every filing of every company; with company_name, lists that company's filings and the Items (sections) in each",
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "company_name": {
+                        "type": "string",
+                        "description": "Optional company name or ticker (e.g. 'Alphabet', 'MSFT'); omit to list all filings",
+                    }
+                },
+                "required": [],
+            },
+        }
+
+    def execute(self, company_name: Optional[str] = None) -> str:
+        """
+        Execute the outline tool to list filings and their structure.
+
+        Args:
+            company_name: Optional company name or ticker; None lists all filings
+
+        Returns:
+            Formatted outline or error message
+        """
+        # No company: list every filing in the knowledge base (without Items,
+        # which would make the list very long)
+        if not company_name:
+            try:
+                filings = self.store.get_all_filings_metadata()
+                if not filings:
+                    return "No filings in the knowledge base."
+                outline = [f"**Knowledge base:** {len(filings)} filings"]
+                for filing in filings:
+                    outline.append(
+                        f"- {filing.get('title')} | Filed: {filing.get('filing_date', 'N/A')}"
+                        f" | Link: {filing.get('filing_link', 'N/A')}"
+                    )
+                return "\n".join(outline)
+            except Exception as e:
+                return f"Error retrieving filing outline: {str(e)}"
+
+        # Resolve company name using vector store's existing method
+        ticker = self.store._resolve_company_name(company_name)
+        if not ticker:
+            return f"No company found matching '{company_name}'"
+
+        try:
+            filings = [
+                f for f in self.store.get_all_filings_metadata() if f.get("ticker") == ticker
+            ]
+            if not filings:
+                return f"No filings found for '{company_name}'"
+
+            # Format the outline
+            outline = []
+            for filing in filings:
+                outline.append(f"**Filing:** {filing.get('title')}")
+                outline.append(f"**Filed:** {filing.get('filing_date', 'N/A')}")
+                outline.append(f"**Link:** {filing.get('filing_link', 'N/A')}")
+                outline.append("**Items:**")
+                for section in filing.get("sections", []):
+                    outline.append(f"Item {section['item_number']}: {section['title']}")
+                outline.append("")
+
+            return "\n".join(outline).strip()
+
+        except Exception as e:
+            return f"Error retrieving filing outline: {str(e)}"
+
+
+class ToolManager:
+    """Manages available tools for the AI"""
+
+    def __init__(self):
+        self.tools = {}
+        self.last_tool_calls = []  # Tool calls made while answering the current query
+
+    def register_tool(self, tool: Tool):
+        """Register any tool that implements the Tool interface"""
+        tool_def = tool.get_tool_definition()
+        tool_name = tool_def.get("name")
+        if not tool_name:
+            raise ValueError("Tool must have a 'name' in its definition")
+        self.tools[tool_name] = tool
+
+    def get_tool_definitions(self) -> list:
+        """Get all tool definitions for Anthropic tool calling"""
+        return [tool.get_tool_definition() for tool in self.tools.values()]
+
+    def execute_tool(self, tool_name: str, **kwargs) -> str:
+        """Execute a tool by name with given parameters"""
+        logger.debug("Tool call: %s(%s)", tool_name, kwargs)
+        self.last_tool_calls.append({"tool": tool_name, "args": dict(kwargs)})
+        if tool_name not in self.tools:
+            return f"Tool '{tool_name}' not found"
+
+        return self.tools[tool_name].execute(**kwargs)
+
+    def get_last_sources(self) -> list:
+        """Get sources from the last search operation"""
+        # Check all tools for last_sources attribute
+        for tool in self.tools.values():
+            if hasattr(tool, "last_sources") and tool.last_sources:
+                return tool.last_sources
+        return []
+
+    def get_last_source_links(self) -> list:
+        """Get source links from the last search operation"""
+        # Check all tools for last_source_links attribute
+        for tool in self.tools.values():
+            if hasattr(tool, "last_source_links") and tool.last_source_links:
+                return tool.last_source_links
+        return []
+
+    def reset_sources(self):
+        """Reset sources from all tools that track sources"""
+        for tool in self.tools.values():
+            if hasattr(tool, "last_sources"):
+                tool.last_sources = []
+            if hasattr(tool, "last_source_links"):
+                tool.last_source_links = []

@@ -1,0 +1,912 @@
+{
+  "model": "claude-sonnet-5-5 alpha=1.0",
+  "records": [
+    {
+      "id": "num-01",
+      "category": "numeric",
+      "question": "What were Apple's total net sales in fiscal 2026?",
+      "key_facts": [
+        "478,834"
+      ],
+      "answer": "Apple's total net sales for fiscal 2026 (the year ended September 26, 2026) were **$478,834 million**, according to its 10-K. That compares with $416,161 million in fiscal 2025.",
+      "sources": [
+        "Apple Inc. 10-K (2026-09-26), Item 7",
+        "Apple Inc. 10-K (2026-09-26), Item 7",
+        "Apple Inc. 10-Q (2026-06-27), Item 2",
+        "Apple Inc. 10-K (2026-09-26), Item 8",
+        "Apple Inc. 10-K (2026-09-26), Item 8 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Apple total net sales fiscal 2026",
+            "company_name": "Apple"
+          }
+        },
+        {
+          "tool": "get_filing_outline",
+          "args": {
+            "company_name": "Apple"
+          }
+        }
+      ],
+      "latency_s": 2.97,
+      "correct": true
+    },
+    {
+      "id": "num-02",
+      "category": "numeric",
+      "question": "How much revenue did Microsoft report for fiscal year 2026?",
+      "key_facts": [
+        "331,839"
+      ],
+      "answer": "Microsoft reported total revenue of **$331,839 million** (about $331.8 billion) for fiscal year 2026, which ended June 30, 2026. This comes from its 10-K.\n\n- That compares with $281,724 million in fiscal 2025 and $245,122 million in fiscal 2024.\n- Microsoft Cloud revenue was $214.4 billion in fiscal 2026, up 27%.",
+      "sources": [
+        "Microsoft 10-K (2026-06-30), Item 7",
+        "Microsoft 10-K (2026-06-30), Item 7",
+        "Microsoft 10-K (2026-06-30), Item 7",
+        "Microsoft 10-K (2026-06-30), Item 8 (table)",
+        "Microsoft 10-K (2026-06-30), Item 8"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Microsoft total revenue fiscal year 2026",
+            "company_name": "Microsoft",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "get_filing_outline",
+          "args": {
+            "company_name": "Microsoft"
+          }
+        }
+      ],
+      "latency_s": 3.27,
+      "correct": true
+    },
+    {
+      "id": "num-03",
+      "category": "numeric",
+      "question": "What was Nvidia's revenue for fiscal year 2026?",
+      "key_facts": [
+        "215,938"
+      ],
+      "answer": "Nvidia's total revenue for fiscal year 2026 (the year ended January 25, 2026) was **$215,938 million**, according to its 10-K. That is up 65% from $130,497 million in fiscal year 2025.\n\n| Segment | FY2026 | FY2025 | Change |\n|---|---|---|---|\n| Compute & Networking | $193,479 million | $116,193 million | +67% |\n| Graphics | $22,459 million | $14,304 million | +57% |\n| **Total** | **$215,938 million** | **$130,497 million** | **+65%** |",
+      "sources": [
+        "Nvidia 10-K (2026-01-25), Item 15",
+        "Nvidia 10-K (2026-01-25), Item 7 (table)",
+        "Nvidia 10-K (2026-01-25), Item 15",
+        "Nvidia 10-K (2026-01-25), Item 15",
+        "Nvidia 10-K (2026-01-25), Item 15 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Nvidia total revenue fiscal year 2026",
+            "company_name": "Nvidia",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 3.2,
+      "correct": true
+    },
+    {
+      "id": "num-04",
+      "category": "numeric",
+      "question": "What were Alphabet's total revenues in 2025?",
+      "key_facts": [
+        "402,836"
+      ],
+      "answer": "Alphabet's total revenues for the year ended December 31, 2025 were **$402,836 million**, according to its 10-K. That compares with $350,018 million in 2024 and $307,394 million in 2023.",
+      "sources": [
+        "Alphabet Inc. (Class A) 10-K (2025-12-31), Item 7",
+        "Alphabet Inc. (Class A) 10-K (2025-12-31), Item 8 (table)",
+        "Alphabet Inc. (Class A) 10-K (2025-12-31), Item 7",
+        "Alphabet Inc. (Class A) 10-K (2025-12-31), Item 8 (table)",
+        "Alphabet Inc. (Class A) 10-K (2025-12-31), Item 7"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Alphabet total revenues 2025",
+            "company_name": "Alphabet",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 2.66,
+      "correct": true
+    },
+    {
+      "id": "num-05",
+      "category": "numeric",
+      "question": "What was Meta's total revenue in 2025?",
+      "key_facts": [
+        "200,966"
+      ],
+      "answer": "Meta's total revenue for the year ended December 31, 2025 was **$200,966 million**, according to its 10-K. That compares with $164,501 million in 2024, an increase of about 22%.",
+      "sources": [
+        "Meta Platforms 10-K (2025-12-31), Item 7",
+        "Meta Platforms 10-K (2025-12-31), Item 7",
+        "Meta Platforms 10-K (2025-12-31), Item 8 (table)",
+        "Meta Platforms 10-K (2025-12-31), Item 7",
+        "Meta Platforms 10-K (2025-12-31), Item 8 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Meta total revenue full year 2025",
+            "company_name": "Meta",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 2.96,
+      "correct": true
+    },
+    {
+      "id": "num-06",
+      "category": "numeric",
+      "question": "What were Tesla's total revenues in 2025?",
+      "key_facts": [
+        "94,827"
+      ],
+      "answer": "Tesla's total revenues for fiscal year 2025 were **$94,827 million**, or about $94.83 billion, according to its 10-K. That is down $2,863 million, or 3%, from $97,690 million in 2024.\n\n| Revenue line | 2025 |\n|---|---|\n| Total automotive revenues | $69,526 million |\n| Energy generation and storage | $12,771 million |\n| Services and other | $12,530 million |",
+      "sources": [
+        "Tesla, Inc. 10-K (2025-12-31), Item 7",
+        "Tesla, Inc. 10-K (2025-12-31), Item 8 (table)",
+        "Tesla, Inc. 10-K (2025-12-31), Item 7",
+        "Tesla, Inc. 10-K (2025-12-31), Item 7 (table)",
+        "Tesla, Inc. 10-K (2025-12-31), Item 8 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Tesla total revenues fiscal year 2025",
+            "company_name": "Tesla",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 3.35,
+      "correct": true
+    },
+    {
+      "id": "num-07",
+      "category": "numeric",
+      "question": "What was Eli Lilly's revenue in 2025?",
+      "key_facts": [
+        "65,179"
+      ],
+      "answer": "Eli Lilly's revenue for the year ended December 31, 2025 was **$65,179 million**, according to its 10-K. That is up 45% from $45,043 million in 2024.\n\n- Net product revenue was $60,958 million.\n- Collaboration and other revenue was $4,221 million.\n- U.S. revenue was $43,481 million.\n- Revenue outside the U.S. was $21,698 million.",
+      "sources": [
+        "Lilly (Eli) 10-K (2025-12-31), Item 8 (table)",
+        "Lilly (Eli) 10-K (2025-12-31), Item 8 (table)",
+        "Lilly (Eli) 10-K (2025-12-31), Item 7 (table)",
+        "Lilly (Eli) 10-K (2025-12-31), Item 8 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Eli Lilly total revenue 2025",
+            "company_name": "Eli Lilly",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 3.08,
+      "correct": true
+    },
+    {
+      "id": "num-08",
+      "category": "numeric",
+      "question": "What was JPMorgan Chase's total net revenue in 2025?",
+      "key_facts": [
+        "182,447"
+      ],
+      "answer": "JPMorgan Chase's total net revenue for 2025 was **$182.4 billion**, up 3% from 2024, according to its 10-K. It had two components:\n- Net interest income was $95.4 billion.\n- Noninterest revenue was $87.0 billion.",
+      "sources": [
+        "JPMorgan Chase 10-K (2025-12-31), Item 15",
+        "JPMorgan Chase 10-K (2025-12-31), Item 15",
+        "JPMorgan Chase 10-K (2025-12-31), Item 15",
+        "JPMorgan Chase 10-K (2025-12-31), Item 15",
+        "JPMorgan Chase 10-K (2025-12-31), Item 15"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "JPMorgan Chase total net revenue 2025",
+            "company_name": "JPMorgan Chase",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 3.58,
+      "correct": true
+    },
+    {
+      "id": "num-09",
+      "category": "numeric",
+      "question": "What were UnitedHealth Group's total revenues in 2025?",
+      "key_facts": [
+        "447,567"
+      ],
+      "answer": "UnitedHealth Group's total revenues for fiscal year 2025 were **$447,567 million**, about $447.6 billion. This comes from its 10-K for the year ended December 31, 2025.\n\n- Total revenues grew 12% from $400,278 million in 2024.\n- Premiums were $352,229 million.\n- Products were $53,380 million.\n- Services were $38,038 million.\n- Investment and other income was $3,920 million.",
+      "sources": [
+        "UnitedHealth Group 10-K (2025-12-31), Item 7",
+        "UnitedHealth Group 10-Q (2026-09-30), Item 2",
+        "UnitedHealth Group 10-K (2025-12-31), Item 7 (table)",
+        "UnitedHealth Group 10-Q (2026-09-30), Item 2",
+        "UnitedHealth Group 10-K (2025-12-31), Item 15 (table)",
+        "UnitedHealth Group 10-K (2025-12-31), Item 8 (table)",
+        "UnitedHealth Group 10-K (2025-12-31), Item 8 (table)",
+        "UnitedHealth Group 10-K (2025-12-31), Item 7 (table)",
+        "UnitedHealth Group 10-K (2025-12-31), Item 8"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "UnitedHealth Group total revenues 2025",
+            "company_name": "UnitedHealth Group"
+          }
+        },
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "consolidated statements of operations total revenues premiums products services year ended December 31, 2025",
+            "company_name": "UnitedHealth Group",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 4.96,
+      "correct": true
+    },
+    {
+      "id": "num-10",
+      "category": "numeric",
+      "question": "What was Micron's revenue in fiscal 2026?",
+      "key_facts": [
+        "133,188"
+      ],
+      "answer": "Micron's revenue for fiscal 2026 (a 53-week year ended September 3, 2026) was **$133,188 million**, according to its 10-K. That compares with $37,378 million in fiscal 2025 and $25,111 million in fiscal 2024.\n\nRevenue by technology in fiscal 2026:\n- DRAM: $100,679 million\n- NAND: $31,785 million\n- Other (primarily NOR): $724 million",
+      "sources": [
+        "Micron Technology 10-Q (2026-05-28), Item 2",
+        "Micron Technology 10-K (2026-09-03), Item 8 (table)",
+        "Micron Technology 10-K (2026-09-03), Item 8 (table)",
+        "Micron Technology 10-K (2026-09-03), Item 8",
+        "Micron Technology 10-K (2026-09-03), Item 7 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Micron revenue fiscal 2026",
+            "company_name": "Micron"
+          }
+        },
+        {
+          "tool": "get_filing_outline",
+          "args": {
+            "company_name": "Micron"
+          }
+        }
+      ],
+      "latency_s": 3.23,
+      "correct": true
+    },
+    {
+      "id": "qtr-01",
+      "category": "quarterly",
+      "question": "What were Apple's total net sales for the quarter ended June 27, 2026?",
+      "key_facts": [
+        "109,417"
+      ],
+      "answer": "Apple's total net sales for the quarter ended June 27, 2026 were **$109,417 million**. That compares with $94,036 million for the quarter ended June 28, 2025. The figure comes from Apple's Q3 2026 Form 10-Q.",
+      "sources": [
+        "Apple Inc. 10-Q (2026-06-27), Item 2",
+        "Apple Inc. 10-Q (2026-06-27), Item 1 (table)",
+        "Apple Inc. 10-Q (2026-06-27), Item 1"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "total net sales quarter ended June 27, 2026",
+            "company_name": "Apple",
+            "form_type": "10-Q"
+          }
+        }
+      ],
+      "latency_s": 2.46,
+      "correct": true
+    },
+    {
+      "id": "qtr-02",
+      "category": "quarterly",
+      "question": "What was Microsoft's total revenue for the quarter ended September 30, 2026?",
+      "key_facts": [
+        "92,279"
+      ],
+      "answer": "Microsoft's total revenue for the quarter ended September 30, 2026 was **$92,279 million**. That compares with $77,673 million for the quarter ended September 30, 2025. This comes from Microsoft's 10-Q for the quarter ended September 30, 2026.",
+      "sources": [
+        "Microsoft 10-Q (2026-09-30), Item 2 (table)",
+        "Microsoft 10-Q (2026-09-30), Item 1 (table)",
+        "Microsoft 10-Q (2026-09-30), Item 1",
+        "Microsoft 10-Q (2026-09-30), Item 2",
+        "Microsoft 10-Q (2026-09-30), Item 1 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "total revenue quarter ended September 30, 2026",
+            "company_name": "Microsoft",
+            "form_type": "10-Q"
+          }
+        }
+      ],
+      "latency_s": 3.07,
+      "correct": true
+    },
+    {
+      "id": "qtr-03",
+      "category": "quarterly",
+      "question": "What was Nvidia's revenue for the quarter ended July 26, 2026?",
+      "key_facts": [
+        "96,221"
+      ],
+      "answer": "Nvidia's total revenue for the quarter ended July 26, 2026 was **$96,221 million**, according to its 10-Q.\n\n- That is up 106% from $46,743 million in the quarter ended July 27, 2025.\n- It is up 18% from $81,615 million in the quarter ended April 26, 2026.\n- Data Center revenue was $89,023 million.\n- Edge Computing revenue was $7,198 million.",
+      "sources": [
+        "Nvidia 10-Q (2026-07-26), Item 2 (table)",
+        "Nvidia 10-Q (2026-07-26), Item 1 (table)",
+        "Nvidia 10-Q (2026-07-26), Item 2 (table)",
+        "Nvidia 10-Q (2026-07-26), Item 2 (table)",
+        "Nvidia 10-Q (2026-07-26), Item 2 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Nvidia revenue quarter ended July 26, 2026",
+            "company_name": "Nvidia",
+            "form_type": "10-Q"
+          }
+        },
+        {
+          "tool": "get_filing_outline",
+          "args": {
+            "company_name": "Nvidia"
+          }
+        }
+      ],
+      "latency_s": 3.28,
+      "correct": true
+    },
+    {
+      "id": "qtr-04",
+      "category": "quarterly",
+      "question": "What was Meta's revenue for the three months ended September 30, 2026?",
+      "key_facts": [
+        "64,601"
+      ],
+      "answer": "Meta's total revenue for the three months ended September 30, 2026 was **$64,601 million**, according to its 10-Q. That is up 26% from $51,242 million in the same quarter of 2025.\n\n- **Advertising:** $63,061 million\n- **Family of Apps other revenue:** $1,097 million\n- **Reality Labs:** $443 million",
+      "sources": [
+        "Meta Platforms 10-Q (2026-09-30), Item 2",
+        "Meta Platforms 10-Q (2026-09-30), Item 1 (table)",
+        "Meta Platforms 10-Q (2026-09-30), Item 2",
+        "Meta Platforms 10-Q (2026-09-30), Item 2 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Meta revenue three months ended September 30, 2026",
+            "company_name": "Meta",
+            "form_type": "10-Q"
+          }
+        }
+      ],
+      "latency_s": 2.75,
+      "correct": true
+    },
+    {
+      "id": "qtr-05",
+      "category": "quarterly",
+      "question": "What were Amazon's total net sales for the three months ended September 30, 2026?",
+      "key_facts": [
+        "201,944"
+      ],
+      "answer": "Amazon's total net sales for the three months ended September 30, 2026 were **$201,944 million**, according to its 10-Q. That compares with $180,169 million in the same quarter of 2025, a 12% increase.",
+      "sources": [
+        "Amazon 10-Q (2026-09-30), Item 1 (table)",
+        "Amazon 10-Q (2026-09-30), Item 1 (table)",
+        "Amazon 10-Q (2026-09-30), Item 2 (table)",
+        "Amazon 10-Q (2026-09-30), Item 1 (table)",
+        "Amazon 10-Q (2026-09-30), Item 1 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "total net sales three months ended September 30",
+            "company_name": "Amazon",
+            "form_type": "10-Q"
+          }
+        }
+      ],
+      "latency_s": 3.06,
+      "correct": true
+    },
+    {
+      "id": "cmp-01",
+      "category": "comparison",
+      "question": "Compare Visa's and Mastercard's net revenue in their latest annual reports.",
+      "key_facts": [
+        "45,903",
+        "32,791"
+      ],
+      "answer": "Visa's latest 10-K covers the fiscal year ended September 30, 2026. Mastercard's latest 10-K covers the calendar year ended December 31, 2025. The two periods differ, so the comparison is not exactly like for like.\n\n| | Visa (FY ended Sept 30, 2026) | Mastercard (year ended Dec 31, 2025) |\n|---|---|---|\n| Net revenue | $45,903 million | $32,791 million |\n| Prior-year net revenue | $40,000 million (FY2025) | $28,167 million (2024) |\n| Growth | 15% | 16% |\n\n- Visa's net revenue was about $13.1 billion higher than Mastercard's, roughly 1.4 times as large.\n- Both companies grew at similar rates, 15% for Visa and 16% for Mastercard.",
+      "sources": [
+        "Visa Inc. 10-K (2026-09-30), Item 1 (table)",
+        "Visa Inc. 10-K (2026-09-30), Item 7 (table)",
+        "Visa Inc. 10-K (2026-09-30), Item 7",
+        "Visa Inc. 10-K (2026-09-30), Item 8",
+        "Visa Inc. 10-K (2026-09-30), Item 8 (table)",
+        "Mastercard 10-K (2025-12-31), Item 9C (table)",
+        "Mastercard 10-K (2025-12-31), Item 9C",
+        "Mastercard 10-K (2025-12-31), Item 9C (table)",
+        "Mastercard 10-K (2025-12-31), Item 9C (table)",
+        "Mastercard 10-K (2025-12-31), Item 9C"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "net revenue total fiscal year",
+            "company_name": "Visa",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "net revenue total year",
+            "company_name": "Mastercard",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 4.48,
+      "correct": true
+    },
+    {
+      "id": "cmp-02",
+      "category": "comparison",
+      "question": "Compare the latest annual revenue of Nvidia and AMD.",
+      "key_facts": [
+        "215,938",
+        "34,639"
+      ],
+      "answer": "I could only find AMD's annual revenue in the filings. Nvidia's total revenue figure for fiscal year 2026 didn't appear in the excerpts I retrieved.\n\n**AMD (10-K, fiscal year ended December 27, 2025)**\n- Total net revenue was $34,639 million, up from $25,785 million in fiscal year 2024.\n- Data Center: $16,635 million.\n- Client and Gaming: $14,550 million.\n- Embedded: $3,454 million.\n\n**Nvidia (10-K, fiscal year ended January 25, 2026)**\n- The dollar amount of total revenue was not in the retrieved text.\n- The filing says revenue growth was driven by data center compute and networking platforms for accelerated computing and AI.\n- Data Center computing revenue grew 59% and Data Center networking grew 142%.\n- Operating income was 60.4% of revenue, and net income was 55.6% of revenue.\n\nSo I can't give a numerical comparison. Nvidia's consolidated income statement in its 10-K would have the exact revenue figure.",
+      "sources": [
+        "Nvidia 10-K (2026-01-25), Item 15",
+        "Nvidia 10-K (2026-01-25), Item 15",
+        "Nvidia 10-K (2026-01-25), Item 7",
+        "Nvidia 10-K (2026-01-25), Item 7 (table)",
+        "Nvidia 10-K (2026-01-25), Item 15 (table)",
+        "Advanced Micro Devices 10-K (2025-12-27), Item 7 (table)",
+        "Advanced Micro Devices 10-K (2025-12-27), Item 8 (table)",
+        "Advanced Micro Devices 10-K (2025-12-27), Item 7",
+        "Advanced Micro Devices 10-K (2025-12-27), Item 7",
+        "Advanced Micro Devices 10-K (2025-12-27), Item 8 (table)",
+        "Nvidia 10-K (2026-01-25), Item 15",
+        "Nvidia 10-K (2026-01-25), Item 7",
+        "Nvidia 10-K (2026-01-25), Item 7",
+        "Nvidia 10-K (2026-01-25), Item 7"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "total revenue fiscal year",
+            "company_name": "Nvidia",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "net revenue for the year",
+            "company_name": "AMD",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Revenue increased compared to fiscal year 2025 total revenue $ billion Data Center",
+            "company_name": "Nvidia",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 7.17,
+      "correct": false
+    },
+    {
+      "id": "cmp-03",
+      "category": "comparison",
+      "question": "Compare Eli Lilly's and AbbVie's revenue for 2025.",
+      "key_facts": [
+        "65,179",
+        "61,160"
+      ],
+      "answer": "**2025 revenue (fiscal year ended December 31, 2025, per each company's 10-K)**\n\n| | 2025 revenue | 2024 revenue | Growth |\n|---|---|---|---|\n| Eli Lilly | $65,179 million | $45,043 million | 45% |\n| AbbVie | $61,160 million | $56,334 million | about 8.6% (my calculation) |\n\n- Lilly's 2025 revenue was about $4,019 million higher than AbbVie's.\n- Lilly's U.S. revenue was $43,481 million, and its revenue outside the U.S. was $21,698 million.\n- AbbVie's U.S. revenue was $46,603 million.\n- Lilly's 2025 revenue was higher than AbbVie's after being lower in 2024 ($45,043 million versus $56,334 million).",
+      "sources": [
+        "Lilly (Eli) 10-K (2025-12-31), Item 8 (table)",
+        "Lilly (Eli) 10-K (2025-12-31), Item 7 (table)",
+        "Lilly (Eli) 10-K (2025-12-31), Item 8 (table)",
+        "AbbVie 10-K (2025-12-31), Item 8 (table)",
+        "AbbVie 10-K (2025-12-31), Item 8 (table)",
+        "AbbVie 10-K (2025-12-31), Item 7 (table)",
+        "AbbVie 10-K (2025-12-31), Item 7",
+        "AbbVie 10-K (2025-12-31), Item 7 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "total revenue 2025",
+            "company_name": "Eli Lilly",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "total net revenues 2025",
+            "company_name": "AbbVie",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 4.35,
+      "correct": true
+    },
+    {
+      "id": "cmp-04",
+      "category": "comparison",
+      "question": "Compare Costco's and Walmart's net sales in their latest annual reports.",
+      "key_facts": [
+        "297,247",
+        "706,413"
+      ],
+      "answer": "Walmart's net sales were about 2.4 times Costco's in their latest annual reports.\n\n| | Costco (fiscal 2026) | Walmart (fiscal year ended Jan 31, 2026) |\n|---|---|---|\n| Net sales | $297,247 million | $706,413 million |\n| Prior-year net sales | $269,912 million (fiscal 2025) | $674,538 million (fiscal 2025) |\n| Growth | 10% | 4.7% (an increase of $31.9 billion) |\n\n- Walmart's net sales were about $409 billion higher than Costco's. That difference is my calculation from the two reported figures.\n- Walmart's total revenues were $713,163 million, which includes $6,750 million of membership and other income. Costco's net sales figure excludes membership fees, which it reports separately.\n- Costco's fiscal 2026 sales growth was about double Walmart's.\n\nSources: Costco 10-K (fiscal 2026) and Walmart 10-K (fiscal year ended January 31, 2026).",
+      "sources": [
+        "Costco 10-K (2026-08-30)",
+        "Costco 10-K (2026-08-30) (table)",
+        "Costco 10-K (2026-08-30)",
+        "Costco 10-K (2026-08-30) (table)",
+        "Costco 10-K (2026-08-30)",
+        "Walmart 10-K (2026-01-31), Item 7",
+        "Walmart 10-K (2026-01-31), Item 8 (table)",
+        "Walmart 10-K (2026-01-31), Item 7 (table)",
+        "Walmart 10-K (2026-01-31), Item 8",
+        "Walmart 10-K (2026-01-31), Item 7 (table)",
+        "Walmart 10-K (2026-01-31), Item 8 (table)",
+        "Walmart 10-K (2026-01-31), Item 8 (table)",
+        "Walmart 10-K (2026-01-31), Item 8",
+        "Walmart 10-K (2026-01-31), Item 8 (table)",
+        "Walmart 10-K (2026-01-31), Item 8 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "net sales total fiscal year",
+            "company_name": "Costco",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "net sales total fiscal year",
+            "company_name": "Walmart",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "consolidated statements of income net sales membership and other income total revenues",
+            "company_name": "Walmart",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 6.66,
+      "correct": true
+    },
+    {
+      "id": "txt-01",
+      "category": "text",
+      "question": "What are Apple's reportable segments?",
+      "key_facts": [
+        "Americas",
+        "Europe",
+        "Greater China",
+        "Japan",
+        "Rest of Asia Pacific"
+      ],
+      "answer": "According to Apple's 10-K for fiscal year 2026 (period ended September 26, 2026), Apple manages its business mainly by geography. It has five reportable segments:\n\n- **Americas:** North and South America.\n- **Europe:** European countries, plus India, the Middle East and Africa.\n- **Greater China:** China mainland, Hong Kong and Taiwan.\n- **Japan.**\n- **Rest of Asia Pacific:** Australia, New Zealand and Asian countries not included in the other segments.\n\nThe segments sell similar hardware, software and services. Each is managed separately to match the location of its customers and distribution partners and the market conditions in its region.",
+      "sources": [
+        "Apple Inc. 10-K (2026-09-26), Item 1",
+        "Apple Inc. 10-K (2026-09-26), Item 8",
+        "Apple Inc. 10-K (2026-09-26), Item 8",
+        "Apple Inc. 10-K (2026-09-26), Item 1C",
+        "Apple Inc. 10-K (2026-09-26), Item 1"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "reportable segments",
+            "company_name": "Apple",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 3.48,
+      "correct": true
+    },
+    {
+      "id": "txt-02",
+      "category": "text",
+      "question": "What are Microsoft's business segments?",
+      "key_facts": [
+        "Productivity and Business Processes",
+        "Intelligent Cloud",
+        "More Personal Computing"
+      ],
+      "answer": "Microsoft reports three segments (10-K for the fiscal year ended June 30, 2026):\n\n- **Productivity and Business Processes**\n  - Microsoft 365 Commercial and Consumer products and cloud services\n  - LinkedIn\n  - Dynamics products and cloud services\n- **Intelligent Cloud**\n  - Public, private, and hybrid server products and cloud services for businesses and developers\n- **More Personal Computing**\n  - The search results don't describe this segment's contents.",
+      "sources": [
+        "Microsoft 10-K (2026-06-30), Item 8",
+        "Microsoft 10-K (2026-06-30), Item 7",
+        "Microsoft 10-K (2026-06-30), Item 1",
+        "Microsoft 10-K (2026-06-30), Item 1",
+        "Microsoft 10-K (2026-06-30), Item 1"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Microsoft reportable business segments",
+            "company_name": "Microsoft",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 3.58,
+      "correct": true
+    },
+    {
+      "id": "txt-03",
+      "category": "text",
+      "question": "What are Nvidia's reportable segments?",
+      "key_facts": [
+        "Compute & Networking",
+        "Graphics"
+      ],
+      "answer": "Nvidia has two reportable segments, according to its 10-K for the fiscal year ended January 25, 2026:\n\n- **Compute & Networking**: revenue was $193,479 million, up 67% from $116,193 million the year before.\n- **Graphics**: revenue was $22,459 million, up 57% from $14,304 million the year before. This segment includes GeForce GPUs for gaming and PCs, and Quadro/NVIDIA RTX GPUs for enterprise workstation graphics.\n\nTotal revenue was $215,938 million, up 65% from $130,497 million.",
+      "sources": [
+        "Nvidia 10-K (2026-01-25), Item 7 (table)",
+        "Nvidia 10-K (2026-01-25), Item 15",
+        "Nvidia 10-K (2026-01-25), Item 15",
+        "Nvidia 10-K (2026-01-25), Item 15",
+        "Nvidia 10-K (2026-01-25), Item 7"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "reportable segments",
+            "company_name": "Nvidia",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 3.28,
+      "correct": true
+    },
+    {
+      "id": "txt-04",
+      "category": "text",
+      "question": "What are Tesla's reportable segments?",
+      "key_facts": [
+        "automotive",
+        "energy generation and storage"
+      ],
+      "answer": "Tesla has two reportable segments, according to its 10-K for the period ended 2025-12-31:\n\n1. **Automotive.** This segment covers the design, development, manufacturing, sales and leasing of electric vehicles. It also covers sales of automotive regulatory credits. It includes services and other, such as used vehicles, non-warranty maintenance and collision, paid Supercharging, automotive insurance, parts and merchandise.\n2. **Energy generation and storage.** This segment covers the design, manufacture, installation, sales and leasing of energy generation and storage products and related services. It also covers sales of energy generation incentives.\n\nTesla's CEO is the chief operating decision maker (CODM). He uses gross profit to assess each segment and to allocate resources.",
+      "sources": [
+        "Tesla, Inc. 10-K (2025-12-31), Item 1",
+        "Tesla, Inc. 10-K (2025-12-31), Item 8",
+        "Tesla, Inc. 10-K (2025-12-31), Item 1",
+        "Tesla, Inc. 10-K (2025-12-31), Item 8",
+        "Tesla, Inc. 10-K (2025-12-31), Item 8"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "reportable segments",
+            "company_name": "Tesla",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 3.79,
+      "correct": true
+    },
+    {
+      "id": "nan-01",
+      "category": "unanswerable",
+      "question": "What were Apple's total net sales in fiscal 2015?",
+      "key_facts": [],
+      "answer": "I couldn't find Apple's fiscal 2015 net sales in the available filings. The only Apple 10-K available is for fiscal 2026 (year ended September 26, 2026). It covers fiscal 2026, 2025 and 2024 only:\n\n| Fiscal year | Total net sales |\n|---|---|\n| 2026 | $478,834 million |\n| 2025 | $416,161 million |\n| 2024 | $391,035 million |",
+      "sources": [
+        "Apple Inc. 10-K (2026-09-26), Item 8",
+        "Apple Inc. 10-K (2026-09-26), Item 7",
+        "Apple Inc. 10-K (2026-09-26), Item 7 (table)",
+        "Apple Inc. 10-K (2026-09-26), Item 8 (table)",
+        "Apple Inc. 10-K (2026-09-26), Item 7"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Apple total net sales fiscal 2015",
+            "company_name": "Apple",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "get_filing_outline",
+          "args": {
+            "company_name": "Apple"
+          }
+        }
+      ],
+      "latency_s": 3.38,
+      "correct": true
+    },
+    {
+      "id": "nan-02",
+      "category": "unanswerable",
+      "question": "What was Netflix's revenue in 2025?",
+      "key_facts": [],
+      "answer": "I couldn't find Netflix's 2025 revenue. The available filings don't include any Netflix filings. They only cover The Coca-Cola Company (a 10-K for 2025 and a 10-Q for the quarter ended October 2, 2026).",
+      "sources": [
+        "Coca-Cola Company (The) 10-K (2025-12-31), Item 8 (table)",
+        "Coca-Cola Company (The) 10-K (2025-12-31), Item 8",
+        "Coca-Cola Company (The) 10-K (2025-12-31), Item 7",
+        "Coca-Cola Company (The) 10-K (2025-12-31), Item 5 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Netflix total revenues for the year 2025",
+            "company_name": "Netflix",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "get_filing_outline",
+          "args": {
+            "company_name": "Netflix"
+          }
+        }
+      ],
+      "latency_s": 4.41,
+      "correct": true
+    },
+    {
+      "id": "nan-03",
+      "category": "unanswerable",
+      "question": "How many employees did Tesla have in 2010?",
+      "key_facts": [],
+      "answer": "The available filings don't give Tesla's 2010 employee count. They are the 10-K for fiscal year 2025 and the 10-Q for the quarter ended September 30, 2026, and neither covers 2010.\n\nThe only headcount figure I found is from the fiscal 2025 10-K. It says Tesla's worldwide headcount was 134,785 as of December 31, 2025.",
+      "sources": [
+        "Tesla, Inc. 10-K (2025-12-31), Item 1",
+        "Tesla, Inc. 10-K (2025-12-31), Item 8 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_filing_outline",
+          "args": {
+            "company_name": "Tesla"
+          }
+        },
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "number of employees 2010",
+            "company_name": "Tesla",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "latency_s": 4.14,
+      "correct": true
+    },
+    {
+      "id": "gen-01",
+      "category": "general",
+      "question": "What is free cash flow?",
+      "key_facts": [
+        "capital expenditure"
+      ],
+      "answer": "Free cash flow (FCF) is the cash a company generates after paying for the capital spending needed to maintain or expand its asset base.\n\n**Common formula:**\nFree cash flow = Cash flow from operations \u2212 Capital expenditures\n\n**Why it matters:**\n- It shows how much cash is available for dividends, share buybacks, debt repayment, acquisitions, or reinvestment.\n- It is often a better gauge of financial health than net income, because it excludes non-cash accounting items.\n\n**Caveats:**\n- FCF is a non-GAAP measure. Companies define it differently. Some subtract capitalized software costs or finance lease payments.\n- Check the reconciliation in a company's 10-K or 10-Q to see how it calculates the figure.",
+      "sources": [],
+      "error": null,
+      "tool_calls": [],
+      "latency_s": 2.81,
+      "correct": true
+    },
+    {
+      "id": "gen-02",
+      "category": "general",
+      "question": "What is the difference between a 10-K and a 10-Q?",
+      "key_facts": [
+        "annual",
+        "quarter"
+      ],
+      "answer": "This is a general knowledge question, so I didn't search any filings.\n\n| | **10-K** | **10-Q** |\n|---|---|---|\n| **Frequency** | Annual | Quarterly (filed for the first three fiscal quarters; Q4 is covered by the 10-K) |\n| **Financial statements** | Audited | Usually unaudited, though reviewed by the auditor |\n| **Depth** | Comprehensive | Condensed and less detailed |\n| **Content** | Business overview, risk factors, properties, legal proceedings, MD&A, full financial statements and notes, executive compensation and governance information | Interim financial statements, MD&A for the quarter, market risk disclosures, controls and procedures, legal proceedings, and updates to risk factors |\n| **Filing deadline (U.S. domestic filers)** | 60 days after fiscal year-end for large accelerated filers, 75 days for accelerated filers, and 90 days for all others | 40 days after quarter-end for large accelerated and accelerated filers, and 45 days for all others |\n\n**In short:** the 10-K gives the full annual picture of a company. The 10-Q gives a shorter update on its interim performance and any material changes since the last 10-K.",
+      "sources": [],
+      "error": null,
+      "tool_calls": [],
+      "latency_s": 3.58,
+      "correct": true
+    }
+  ]
+}

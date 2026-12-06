@@ -1,0 +1,31 @@
+ticker,name,sector,sub_industry,cik,market_cap
+AAPL,Apple Inc.,Information Technology,"Technology Hardware, Storage & Peripherals",320193,5026245717382.08
+GOOGL,Alphabet Inc. (Class A),Communication Services,Interactive Media & Services,1652044,3508584840087.8906
+NVDA,Nvidia,Information Technology,Semiconductors,1045810,3351845011047.3633
+MSFT,Microsoft,Information Technology,Systems Software,789019,3341787548400.0
+AMZN,Amazon,Consumer Discretionary,Broadline Retail,1018724,2752160007841.831
+TSLA,"Tesla, Inc.",Consumer Discretionary,Automobile Manufacturers,1318605,1623200026399.1802
+META,Meta Platforms,Communication Services,Interactive Media & Services,1326801,1599440183206.2168
+AVGO,Broadcom,Information Technology,Semiconductors,1730168,1514099885617.5906
+LLY,Lilly (Eli),Health Care,Pharmaceuticals,59478,1268483228453.4194
+BRK.B,Berkshire Hathaway,Financials,Multi-Sector Holdings,1067983,1236363993578.4226
+WMT,Walmart,Consumer Staples,Consumer Staples Merchandise Retail,104169,1003745261186.1566
+JPM,JPMorgan Chase,Financials,Diversified Banks,19617,844085498644.2041
+MU,Micron Technology,Information Technology,Semiconductors,723125,825188059691.8901
+V,Visa Inc.,Financials,Transaction & Payment Processing Services,1403161,804103850688.028
+AMD,Advanced Micro Devices,Information Technology,Semiconductors,2488,746666306847.3446
+XOM,ExxonMobil,Energy,Integrated Oil & Gas,2115436,662057815109.999
+JNJ,Johnson & Johnson,Health Care,Pharmaceuticals,200406,645857291835.4182
+MA,Mastercard,Financials,Transaction & Payment Processing Services,1141391,581997912591.9452
+ABBV,AbbVie,Health Care,Biotechnology,1551152,511813279824.9525
+COST,Costco,Consumer Staples,Consumer Staples Merchandise Retail,909832,489675673128.7002
+CSCO,Cisco,Information Technology,Communications Equipment,858877,431540374611.2209
+PLTR,Palantir Technologies,Information Technology,Application Software,1321655,428697786162.1583
+CVX,Chevron Corporation,Energy,Integrated Oil & Gas,93410,414270665310.85706
+KO,Coca-Cola Company (The),Consumer Staples,Soft Drinks & Non-alcoholic Beverages,21344,411778096757.54565
+PG,Procter & Gamble,Consumer Staples,Personal Care Products,80424,407651710508.1405
+PANW,Palo Alto Networks,Information Technology,Systems Software,1327567,383086797973.6328
+MRK,Merck & Co.,Health Care,Pharmaceuticals,310158,356375910638.6138
+HD,Home Depot (The),Consumer Discretionary,Home Improvement Retail,354950,356023711733.69946
+GE,GE Aerospace,Industrials,Aerospace & Defense,40545,348053601599.7155
+UNH,UnitedHealth Group,Health Care,Managed Health Care,731766,324503552081.0928
