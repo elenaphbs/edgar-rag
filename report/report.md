@@ -184,7 +184,6 @@ The frontend shows the sources under each answer. A source is labeled with compa
 
 - The prompt and the final-call instruction make "not found in the available filings" the default when the passages do not contain the answer.
 - Questions about companies or years outside the knowledge base are declined. In our evaluation, "Netflix revenue" was declined even though company matching returned Coca-Cola.
-- *[TODO: confidence badge, if implemented. It would check every number in the answer against the text of the retrieved passages, and show "verified" or list the unverified numbers.]*
 
 ### 4.5 Deployment
 
@@ -192,7 +191,6 @@ The frontend shows the sources under each answer. A source is labeled with compa
 - **Server:** a GCP VM (g2-standard-8, one NVIDIA L4 with 24 GB) with a static IP and port 8000 open. No external LLM API is used.
 - **Indexing:** the app indexes any new filings in `data/` at startup. Filings already loaded are skipped.
 - **Embedding cost:** embedding the corpus on the VM's CPU would take about 5 hours, because the GPU is used by vLLM. The README documents copying a prebuilt Weaviate volume instead.
-- *[TODO: automated download inside the Docker startup script, if implemented.]*
 - **Replication:** follow [README.md](https://github.com/elenaphbs/edgar-rag#readme), which covers local setup, Docker, Ollama and the GCP/vLLM deployment, plus `pytest` with 178 unit tests.
 
 ### 4.6 Hyperparameters
@@ -469,7 +467,7 @@ The question's words sit right next to the wrong number ("revenue", "Total net r
 
 **Future work.**
 
-1. **Number verification.** Check each number in the answer against the retrieved passages and flag the unsupported ones; this would have caught Walmart's computed total. More broadly, use attribution and NLI-based checks [14].
+1. **Number verification.** Check each number in the answer against the retrieved passages and show the result next to the answer: "verified", or a list of the unsupported numbers. This would have caught Walmart's computed total. More broadly, use attribution and NLI-based checks [14].
 2. **Structured financial data.** The SEC publishes XBRL company facts (`/api/xbrl/companyfacts`), which tag every reported figure with its concept and period, for example `Revenues` for FY2026. A tool that queries those facts would answer "total revenue" exactly, leaving RAG for explanations [7, 8]. It targets the deployed model's numeric failures directly: all three are ranking failures in which the income statement never reaches the model (Section 6.5).
 3. **Retrieval.** Tune chunk size, and re-tune top-k and `alpha`, on a larger evaluation set, and split table chunks by token count so that none exceeds the embedding limit (Section 4.6). Add a cross-encoder reranker: Nvidia's income statement ranks 8th to 10th behind prose that mentions "fiscal 2026 revenue", and returning 10 results instead costs the 8B model its refusals (Section 6.4). Also handle companies outside the corpus: "Boeing" resolves to GE Aerospace and the 8B model then reports GE's revenue as Boeing's. A score threshold does not fix this, because "Facebook" → Meta is further away (cosine distance 0.50) than "Boeing" → GE (0.39); company aliases in the catalog, plus telling the model which company a name was matched to, are more promising.
 4. **Scale.** The pipeline already downloads all S&P 500 companies (`--top 0`, about 1,000 filings and an estimated 300k chunks). Embedding on a GPU instead of the VM's CPU and adding Weaviate shards are the main steps. History (multiple years per company) would enable trend questions.
