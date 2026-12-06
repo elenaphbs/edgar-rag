@@ -10,7 +10,7 @@ Built with a FastAPI backend, a vanilla JavaScript frontend, a tool-calling LLM,
 - **Chunking**: filings are split by Item (Item 1 Business, Item 1A Risk Factors, Item 7 MD&A, ...); prose is packed by paragraph, tables are kept as separate chunks together with their title lines (e.g. "Consolidated Statements of Income", "(In millions)")
 - **Embeddings**: `BAAI/bge-base-en-v1.5` (local, sentence-transformers)
 - **Vector database**: Weaviate, hybrid search (vector + BM25 keyword) with company / form filters
-- **LLM**: Claude (Anthropic API) or a self-hosted Qwen model (Ollama / vLLM, OpenAI-compatible API), both with tool calling — the model decides when and how to search the filings
+- **LLM**: self-hosted **Qwen3-8B** with tool calling — the model decides when and how to search the filings. Served by vLLM on a GPU in deployment, by Ollama on a Mac for development (both OpenAI-compatible APIs). Claude (Anthropic API) is supported only as a comparison baseline for the evaluation
 - **Citations**: sec.gov URL + [Text Fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments) (`#:~:text=start,end`) that highlights the passage
 
 ## Prerequisites
@@ -18,7 +18,8 @@ Built with a FastAPI backend, a vanilla JavaScript frontend, a tool-calling LLM,
 - Python 3.13 or higher
 - uv (Python package manager)
 - Docker (for Weaviate)
-- An Anthropic API key (for Claude), **or** [Ollama](https://ollama.com) to run Qwen locally (see [Using a local LLM](#using-a-local-llm-qwen))
+- [Ollama](https://ollama.com) to run Qwen locally, or an NVIDIA GPU server with vLLM (see [Deploying on GCP](#deploying-on-gcp-with-a-gpu-vllm--qwen3-8b))
+- Optional: an Anthropic API key, only to run the Claude baseline (see [Comparison baseline: Claude](#comparison-baseline-claude))
 
 ## Installation
 
@@ -33,16 +34,28 @@ Built with a FastAPI backend, a vanilla JavaScript frontend, a tool-calling LLM,
    ```
    Without uv: `pip install -r requirements.txt`
 
-3. **Set up environment variables**
+3. **Run Qwen locally** (on a Mac, Ollama uses the Apple GPU)
+   ```bash
+   brew install ollama && brew services start ollama
+   ollama pull qwen3:8b
+   ```
+
+4. **Set up environment variables**
 
    Create a `.env` file in the root directory:
    ```bash
    cp .env.example .env
-   # then edit .env:
-   ANTHROPIC_API_KEY=your_anthropic_api_key_here
    ```
+   It selects the self-hosted model:
+   ```bash
+   LLM_PROVIDER=local
+   LOCAL_LLM_BASE_URL=http://localhost:11434/v1   # Ollama
+   LOCAL_LLM_MODEL=qwen3:8b
+   # LOCAL_LLM_REASONING_EFFORT=none              # turn off thinking: ~4x faster, more invented numbers
+   ```
+   Any OpenAI-compatible server works; on an NVIDIA GPU server, serve the model with vLLM instead (see [Deploying on GCP](#deploying-on-gcp-with-a-gpu-vllm--qwen3-8b)).
 
-4. **Start Weaviate**
+5. **Start Weaviate**
    ```bash
    docker compose up -d weaviate
    ```
@@ -95,27 +108,7 @@ The application will be available at:
 docker compose up -d --build
 ```
 
-Runs Weaviate and the app; the app is served on port 8000. The `data/` folder is mounted into the container.
-
-### Using a local LLM (Qwen)
-
-The answering model can run on your own machine instead of the Claude API. Any OpenAI-compatible server works; on a Mac, [Ollama](https://ollama.com) uses the Apple GPU:
-
-```bash
-brew install ollama && brew services start ollama
-ollama pull qwen3:8b
-```
-
-Then set in `.env`:
-
-```bash
-LLM_PROVIDER=local
-LOCAL_LLM_BASE_URL=http://localhost:11434/v1   # default (Ollama)
-LOCAL_LLM_MODEL=qwen3:8b                       # default
-# LOCAL_LLM_REASONING_EFFORT=none              # turn off thinking: ~4x faster, more invented numbers
-```
-
-On an NVIDIA GPU server, serve the model with vLLM instead (next section).
+Runs Weaviate and the app; the app is served on port 8000. The `data/` folder is mounted into the container. Inside the container `localhost` is the container itself, so to reach Ollama on the host set `LOCAL_LLM_BASE_URL=http://host.docker.internal:11434/v1` in `.env`.
 
 ### Deploying on GCP with a GPU (vLLM + Qwen3-8B)
 
@@ -161,8 +154,8 @@ gcloud compute instances start edgar-rag-vm --zone=us-central1-b   # containers 
 `evals/questions.json` holds 28 questions with known answers (annual and quarterly figures, two-company comparisons, segment names, questions the filings cannot answer, general finance questions). `scripts/run_eval.py` runs them through the full pipeline with the configured LLM and scores the answers:
 
 ```bash
-uv run python scripts/run_eval.py                                  # configured LLM
-LLM_PROVIDER=local uv run python scripts/run_eval.py               # Qwen on Ollama
+uv run python scripts/run_eval.py                                  # configured LLM (Qwen, per .env)
+LLM_PROVIDER=anthropic uv run python scripts/run_eval.py           # Claude baseline (needs ANTHROPIC_API_KEY)
 uv run python scripts/run_eval.py --compare evals/results/*.json   # comparison table
 ```
 
@@ -170,9 +163,22 @@ Results so far (details and error analysis in [evals/RESULTS.md](evals/RESULTS.m
 
 | Model | Accuracy | Avg. latency |
 |---|---|---|
-| Claude Sonnet 5.5 (API) | 27/28 (96%) | 3.6 s |
+| **Qwen3-8B bf16, no thinking (vLLM on L4, deployed)** | **22/28 (79%)** | **5.7 s** |
 | Qwen3-8B, thinking (Ollama, M3 Pro) | 21/28 (75%) | 42.9 s |
 | Qwen3-8B, no thinking | 21/28 (75%) | 10.7 s |
+| Claude Sonnet 5.5 (API, baseline) | 27/28 (96%) | 3.6 s |
+
+### Comparison baseline: Claude
+
+The deployed app serves Qwen. To compare against a frontier model, the same pipeline (same retrieval and tools) can answer with Claude through the Anthropic API. Set in `.env`:
+
+```bash
+LLM_PROVIDER=anthropic
+ANTHROPIC_API_KEY=your-anthropic-api-key-here
+# ANTHROPIC_MODEL=claude-sonnet-5-5   # default
+```
+
+or override per run as in the commands above.
 
 ## Testing
 

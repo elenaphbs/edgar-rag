@@ -4,7 +4,7 @@
 
 **Author:** Yanyan Wang (@wang.yanya, yanyan3.wang@gmail.com)
 **Repository:** https://github.com/elenaphbs/edgar-rag
-**Live endpoint:** http://34.178.223.198:8000
+**Live endpoint:** http://34.56.125.30:8000
 
 ---
 

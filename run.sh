@@ -7,7 +7,7 @@ if [ ! -d "backend" ]; then
 fi
 
 echo "Starting EdgarRAG..."
-echo "Make sure you have set your ANTHROPIC_API_KEY in .env (or LLM_PROVIDER=local)"
+echo "Make sure Qwen is being served (e.g. Ollama: ollama pull qwen3:8b) and .env sets LLM_PROVIDER=local"
 
 # Start Weaviate
 docker compose up -d weaviate
