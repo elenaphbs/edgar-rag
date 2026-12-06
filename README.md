@@ -4,6 +4,8 @@ A Retrieval-Augmented Generation (RAG) system that answers questions about compa
 
 Built with a FastAPI backend, a vanilla JavaScript frontend, a tool-calling LLM, and Weaviate hybrid search.
 
+**Live demo:** http://34.56.125.30:8000 (Qwen3-8B on a GCP NVIDIA L4) · **Report:** [report/report.pdf](report/report.pdf)
+
 ## Overview
 
 - **Data**: 10-K and 10-Q filings of S&P 500 companies, downloaded from SEC EDGAR as Markdown + metadata JSON (`data/sec_filings/<TICKER>/`)
