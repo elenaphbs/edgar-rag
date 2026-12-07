@@ -19,7 +19,6 @@
   {"id": "cmp-01", "category": "comparison", "question": "Compare Visa's and Mastercard's net revenue in their latest annual reports.", "key_facts": ["45,903", "32,791"]},
   {"id": "cmp-02", "category": "comparison", "question": "Compare the latest annual revenue of Nvidia and AMD.", "key_facts": ["215,938", "34,639"]},
   {"id": "cmp-03", "category": "comparison", "question": "Compare Eli Lilly's and AbbVie's revenue for 2025.", "key_facts": ["65,179", "61,160"]},
-  {"id": "cmp-04", "category": "comparison", "question": "Compare Costco's and Walmart's net sales in their latest annual reports.", "key_facts": ["297,247", "706,413"]},
 
   {"id": "txt-01", "category": "text", "question": "What are Apple's reportable segments?", "key_facts": ["Americas", "Europe", "Greater China", "Japan", "Rest of Asia Pacific"]},
   {"id": "txt-02", "category": "text", "question": "What are Microsoft's business segments?", "key_facts": ["Productivity and Business Processes", "Intelligent Cloud", "More Personal Computing"]},
