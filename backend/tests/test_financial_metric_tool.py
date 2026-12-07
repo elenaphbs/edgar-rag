@@ -102,3 +102,10 @@ class TestToolManagerSources:
         assert manager.get_last_sources() == ["Meta Platforms 10-Q (2026-09-30), Item 2",
                                               "Meta Platforms 10-Q (2026-09-30), Item 1 (table)"]
         assert len(manager.get_last_source_links()) == 2
+
+
+def test_records_the_fact_line_for_verification(tool):
+    """The verifier reads the fact line; its link keeps highlighting the printed figure (no url to re-anchor)"""
+    tool.execute(company_name="Meta", metric="revenue", form_type="10-Q")
+    assert "$64,601 million" in tool.last_source_texts[0]
+    assert tool.last_source_urls == [None]

@@ -64,6 +64,11 @@ class Config:
     # the LLM gets the get_financial_metric tool; "" or a missing file turns it off.
     FINANCIAL_FACTS_PATH: str = os.getenv("FINANCIAL_FACTS_PATH", "../data/financial_facts.json")
 
+    # After answering, one more LLM call checks the answer against its sources: an answer
+    # the sources do not support is replaced by "can't answer", and only the sources it
+    # uses are kept, each linked to its supporting quote. "false" turns it off.
+    VERIFY_ANSWERS: bool = os.getenv("VERIFY_ANSWERS", "true").lower() != "false"
+
 
     @property
     def llm_model_name(self) -> str:

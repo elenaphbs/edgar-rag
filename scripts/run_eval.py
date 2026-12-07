@@ -72,6 +72,7 @@ def run(args):
             answer, sources, error = "", [], repr(e)
         record = {**q, "answer": answer, "sources": sources, "error": error,
                   "tool_calls": list(rag.tool_manager.last_tool_calls),
+                  "verification": rag.last_verification,
                   "latency_s": round(time.time() - start, 2),
                   "correct": error is None and is_correct(q, answer, sources)}
         records.append(record)
@@ -83,6 +84,8 @@ def run(args):
         model += f" rerank={config.RERANK_CANDIDATES}" if config.RERANK_MODEL else " rerank=off"
     if rag.metric_tool:
         model += " xbrl"  # the get_financial_metric tool was available
+    if config.VERIFY_ANSWERS:
+        model += " verify"  # answers were checked against their sources
     file_stem = re.sub(r"[^\w.-]+", "-", model).strip("-")
     os.makedirs(os.path.join(ROOT, "evals", "results"), exist_ok=True)
     path = os.path.join(ROOT, "evals", "results", f"{file_stem}_{datetime.now():%Y%m%d-%H%M%S}.json")

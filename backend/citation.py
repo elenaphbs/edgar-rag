@@ -68,3 +68,21 @@ def cite(chunk: dict) -> dict:
         "url": chunk["url"] + text_fragment(chunk["text"]),
         "markdown": f"[{label}]({chunk['url'] + text_fragment(chunk['text'])})",
     }
+
+
+def _normalize(s: str) -> str:
+    return " ".join(s.split()).lower()
+
+
+def quote_fragment(quote: str, md_passage: str) -> str:
+    """'#:~:text=<quote>' if the quote appears inside one line or one table cell of the
+    passage (a Text Fragment cannot match across cells or block elements), else ''"""
+    quote = " ".join(md_to_plain(quote).split())
+    if not quote:
+        return ""
+    needle = quote.lower()
+    for line in md_to_plain(md_passage).splitlines():
+        for cell in line.split("|"):
+            if needle in _normalize(cell):
+                return "#:~:text=" + _enc(quote)
+    return ""

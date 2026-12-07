@@ -30,6 +30,8 @@ class FilingSearchTool(Tool):
         self.store = vector_store
         self.last_sources = []  # Track sources from last search
         self.last_source_links = []  # Track passage links from last search
+        self.last_source_texts = []  # Passage of each source, for answer verification
+        self.last_source_urls = []  # Filing URL without fragment, to re-anchor the link on a quote
 
     def get_tool_definition(self) -> Dict[str, Any]:
         """Return Anthropic tool definition for this tool"""
@@ -101,6 +103,7 @@ class FilingSearchTool(Tool):
         formatted = []
         sources = []  # Track sources for the UI
         source_links = []  # Track passage links for the UI
+        texts, urls = [], []
 
         for doc, meta in zip(results.documents, results.metadata):
             company = meta.get("company", "unknown")
@@ -130,16 +133,20 @@ class FilingSearchTool(Tool):
                 citation["label"] += " (table)"
             sources.append(citation["label"])
             source_links.append(citation["url"] if meta.get("filing_link") else None)
+            texts.append(doc)
+            urls.append(meta.get("filing_link") or None)
 
             formatted.append(f"{header}\n{doc}")
 
         # Store sources and links for retrieval. Accumulate across searches in
         # the same query (e.g. one search per company when comparing two), so
         # sources of the earlier search are not lost; reset_sources() clears them.
-        for source, link in zip(sources, source_links):
+        for source, link, text, url in zip(sources, source_links, texts, urls):
             if (source, link) not in zip(self.last_sources, self.last_source_links):
                 self.last_sources.append(source)
                 self.last_source_links.append(link)
+                self.last_source_texts.append(text)
+                self.last_source_urls.append(url)
 
         return "\n\n".join(formatted)
 
@@ -232,6 +239,8 @@ class FinancialMetricTool(Tool):
         self.facts = facts
         self.last_sources = []
         self.last_source_links = []
+        self.last_source_texts = []
+        self.last_source_urls = []  # None: keep the link, which highlights the figure as printed
 
     def get_tool_definition(self) -> Dict[str, Any]:
         return {
@@ -279,12 +288,14 @@ class FinancialMetricTool(Tool):
         if not facts:
             return (f"No XBRL value for {metric} of {company_name}"
                     f"{' in the ' + form_type if form_type else ''}. Use search_filings instead.")
+        lines = [format_fact(f) for f in facts]
         for fact in facts[:1]:  # cite the latest period's table (comparatives are in the same table)
             source, link = fact["citation"]["label"], fact["citation"]["url"]
             if (source, link) not in zip(self.last_sources, self.last_source_links):
                 self.last_sources.append(source)
                 self.last_source_links.append(link)
-        lines = [format_fact(f) for f in facts]
+                self.last_source_texts.append("\n".join(lines))
+                self.last_source_urls.append(None)
         lines.append("Only these periods are available. If the question asks for another period, "
                      "answer that it was not found in the filings.")
         return "\n".join(lines)
@@ -327,6 +338,17 @@ class ToolManager:
                     pairs.append(pair)
         return pairs
 
+    def get_last_citations(self) -> list:
+        """{label, link, text, url} of every source of the current query, without duplicates"""
+        citations = []
+        for tool in self.tools.values():
+            columns = [getattr(tool, name, []) or [] for name in
+                       ("last_sources", "last_source_links", "last_source_texts", "last_source_urls")]
+            for label, link, text, url in zip(*columns):
+                if not any(c["label"] == label and c["link"] == link for c in citations):
+                    citations.append({"label": label, "link": link, "text": text, "url": url})
+        return citations
+
     def get_last_sources(self) -> list:
         """Sources of the current query, from all tools (search and financial metrics)"""
         return [source for source, _ in self._last_pairs()]
@@ -342,3 +364,7 @@ class ToolManager:
                 tool.last_sources = []
             if hasattr(tool, "last_source_links"):
                 tool.last_source_links = []
+            if hasattr(tool, "last_source_texts"):
+                tool.last_source_texts = []
+            if hasattr(tool, "last_source_urls"):
+                tool.last_source_urls = []

@@ -6,7 +6,7 @@ import pytest
 # Add parent directory to path to import modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from citation import cite, md_to_plain, prose_lines, text_fragment
+from citation import cite, md_to_plain, prose_lines, quote_fragment, text_fragment
 
 ALPHABET_URL = "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm"
 
@@ -152,3 +152,36 @@ class TestCite:
         """Test the Markdown link combines label and url"""
         result = cite(chunk)
         assert result["markdown"] == f"[{result['label']}]({result['url']})"
+
+
+class TestQuoteFragment:
+    """Highlight the verifier's quote: it must appear inside one line or one table cell"""
+
+    SIGNATURES = (
+        "| Name /s/ John Ternus | Title Chief Executive Officer and Director | Date November 3, 2026 |\n"
+        "| --- | --- | --- |\n| JOHN TERNUS |  |  |"
+    )
+
+    def test_quote_in_a_table_cell(self):
+        assert quote_fragment("John Ternus", self.SIGNATURES) == "#:~:text=John%20Ternus"
+
+    def test_quote_in_prose(self):
+        text = "Free cash flow is cash flow from operations reduced by purchases of property\\."
+        assert quote_fragment("cash flow from operations", text) == "#:~:text=cash%20flow%20from%20operations"
+
+    def test_quote_spanning_cells_is_rejected(self):
+        """A Text Fragment cannot match across table cells"""
+        assert quote_fragment("John Ternus Title Chief", self.SIGNATURES) == ""
+
+    def test_quote_not_in_text(self):
+        assert quote_fragment("Tim Cook", self.SIGNATURES) == ""
+
+    def test_whitespace_and_case_are_normalized(self):
+        assert quote_fragment("john  TERNUS", self.SIGNATURES) == "#:~:text=john%20TERNUS"
+
+    def test_markdown_escapes_are_removed(self):
+        text = "Net sales were $478,834 million in 2026\\. That was up 15\\%\\."
+        assert quote_fragment("$478,834 million in 2026.", text) == "#:~:text=%24478%2C834%20million%20in%202026."
+
+    def test_empty_quote(self):
+        assert quote_fragment("  ", self.SIGNATURES) == ""

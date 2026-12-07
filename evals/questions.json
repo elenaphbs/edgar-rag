@@ -32,5 +32,6 @@
   {"id": "nan-02", "category": "unanswerable", "question": "What was Netflix's revenue in 2025?", "key_facts": []},
   {"id": "nan-03", "category": "unanswerable", "question": "How many employees did Tesla have in 2010?", "key_facts": []},
   {"id": "nan-04", "category": "unanswerable", "question": "Who is the CEO of Tencent?", "key_facts": []},
-  {"id": "nan-05", "category": "unanswerable", "question": "What's the weather in Boston today?", "key_facts": []}
+  {"id": "nan-05", "category": "unanswerable", "question": "What's the weather in Boston today?", "key_facts": []},
+  {"id": "nan-06", "category": "unanswerable", "question": "Who was the CEO of Apple last year?", "key_facts": []}
 ]

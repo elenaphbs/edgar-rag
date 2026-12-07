@@ -226,6 +226,7 @@ def test_config():
         WEAVIATE_PORT=8080,
         WEAVIATE_GRPC_PORT=50051,
         FINANCIAL_FACTS_PATH="",  # no get_financial_metric tool unless a test adds facts
+        VERIFY_ANSWERS=False,  # tests/test_answer_verification.py turns it on
     )
 
 
@@ -246,6 +247,7 @@ def broken_config():
         WEAVIATE_PORT=8080,
         WEAVIATE_GRPC_PORT=50051,
         FINANCIAL_FACTS_PATH="",  # no get_financial_metric tool unless a test adds facts
+        VERIFY_ANSWERS=False,  # tests/test_answer_verification.py turns it on
     )
 
 

@@ -482,3 +482,31 @@ class TestFilingOutlineTool:
         tool = FilingOutlineTool(mock_vector_store)
 
         assert tool.execute("Alphabet") == "Error retrieving filing outline: boom"
+
+
+class TestCitationsForVerification:
+    """The answer verifier needs each source's passage text and the filing URL to re-anchor its link"""
+
+    def test_search_records_passage_text_and_filing_url(self, mock_vector_store):
+        doc = "| /s/ John Ternus | Chief Executive Officer |"
+        mock_vector_store.search.return_value = SearchResults(
+            documents=[doc], metadata=[make_meta(ALPHABET_COMPANY, "10-K", ALPHABET_PERIOD, "16", "Signatures", is_table=True)],
+            distances=[0.5])
+        tool = FilingSearchTool(mock_vector_store)
+        tool.execute("CEO")
+        assert tool.last_source_texts == [doc]
+        assert tool.last_source_urls == [ALPHABET_URL]
+
+    def test_manager_merges_tools_and_resets(self, mock_vector_store):
+        tool = FilingSearchTool(mock_vector_store)
+        tool.last_sources, tool.last_source_links = ["A", "A", "B"], ["a#1", "a#1", "b"]
+        tool.last_source_texts, tool.last_source_urls = ["ta", "ta", "tb"], ["a", "a", None]
+        manager = ToolManager()
+        manager.register_tool(tool)
+        assert manager.get_last_citations() == [
+            {"label": "A", "link": "a#1", "text": "ta", "url": "a"},
+            {"label": "B", "link": "b", "text": "tb", "url": None},
+        ]
+        manager.reset_sources()
+        assert manager.get_last_citations() == []
+        assert tool.last_source_texts == [] and tool.last_source_urls == []

@@ -9,6 +9,44 @@ import openai
 
 logger = logging.getLogger(__name__)
 
+VERIFY_SYSTEM_PROMPT = """You check answers about companies' SEC filings against the passages they were based on.
+Reply with JSON only, no other text:
+{"supported": true or false, "sources": [passage numbers the answer uses], "quotes": {"passage number": "exact words"}}
+
+- supported: true if the facts and numbers that answer the question are stated in the passages, or computed from numbers in them (e.g. a difference or a ratio). Ignore extra background details. It is false only if the core answer is not in the passages, for example a figure for a period, or a fact about a person or company, that the passages do not state. An answer that says the information was not found is supported.
+- sources: the passages the answer actually relies on, usually one or two.
+- quotes: for each passage in sources, up to 10 words copied exactly from it that support the answer, from a single line or a single table cell (for example a name or a figure)."""
+
+
+def verification_prompt(question: str, answer: str, passages: List[str]) -> str:
+    numbered = "\n\n".join(f"[{i}]\n{p}" for i, p in enumerate(passages, 1))
+    return f"Question: {question}\n\nAnswer: {answer}\n\nPassages:\n\n{numbered}"
+
+
+def parse_verification(text: str, n_passages: int) -> Optional[Dict[str, Any]]:
+    """{'supported', 'sources' (1-based, valid, unique), 'quotes' {n: str}} or None if unusable"""
+    text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
+    match = re.search(r"\{.*\}", text, flags=re.S)
+    if not match:
+        return None
+    try:
+        data = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("supported"), bool):
+        return None
+    sources: List[int] = []
+    for n in data.get("sources") or []:
+        if isinstance(n, int) and 1 <= n <= n_passages and n not in sources:
+            sources.append(n)
+    if data["supported"] and not sources:
+        return None
+    quotes = {}
+    for key, quote in (data.get("quotes") or {}).items():
+        if str(key).isdigit() and int(key) in sources and isinstance(quote, str):
+            quotes[int(key)] = quote
+    return {"supported": data["supported"], "sources": sources, "quotes": quotes}
+
 class AIGenerator:
     """Handles interactions with Anthropic's Claude API for generating responses"""
 
@@ -152,6 +190,19 @@ Provide only the direct answer to what was asked.
 
         final_response = self.client.messages.create(**final_params)
         return self._extract_text(final_response)
+
+    def verify(self, question: str, answer: str, passages: List[str]) -> Optional[Dict[str, Any]]:
+        """Check the answer against the passages (see parse_verification); None if it failed"""
+        try:
+            response = self.client.messages.create(
+                **self.base_params,
+                system=VERIFY_SYSTEM_PROMPT,
+                messages=[{"role": "user", "content": verification_prompt(question, answer, passages)}],
+            )
+            return parse_verification(self._extract_text(response), len(passages))
+        except Exception as e:
+            logger.warning("Answer verification failed: %r", e)
+            return None
 
     @staticmethod
     def _extract_text(response) -> str:
@@ -307,6 +358,21 @@ class LocalAIGenerator:
             }
             for tool in tools
         ]
+
+    def verify(self, question: str, answer: str, passages: List[str]) -> Optional[Dict[str, Any]]:
+        """Check the answer against the passages (see parse_verification); None if it failed"""
+        try:
+            message = self.client.chat.completions.create(
+                **self.base_params,
+                messages=[
+                    {"role": "system", "content": VERIFY_SYSTEM_PROMPT},
+                    {"role": "user", "content": verification_prompt(question, answer, passages)},
+                ],
+            ).choices[0].message
+            return parse_verification(message.content or "", len(passages))
+        except Exception as e:
+            logger.warning("Answer verification failed: %r", e)
+            return None
 
     @staticmethod
     def _extract_text(message) -> str:
