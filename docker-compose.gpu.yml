@@ -10,7 +10,8 @@ services:
       # --reasoning-parser=qwen3 and --default-chat-template-kwargs={"enable_thinking": false}
       - "cyankiwi/Qwen3-30B-A3B-Instruct-2507-AWQ-4bit"
       - "--served-model-name=qwen3-30b-a3b"
-      - "--max-model-len=16384"
+      # 16384 needs 1.5 GiB of KV cache, 0.01 GiB more than is left on the L4; prompts here are under 4k tokens
+      - "--max-model-len=8192"
       - "--gpu-memory-utilization=0.92"
       - "--enable-auto-tool-choice"
       - "--tool-call-parser=hermes"
