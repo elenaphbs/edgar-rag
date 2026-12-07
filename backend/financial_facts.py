@@ -18,6 +18,8 @@ import re
 from datetime import date
 from typing import Iterable, List, Optional
 
+from urllib.parse import quote
+
 from citation import prose_lines
 
 # metric -> (us-gaap concepts to try in order, unit, label). Companies tag the same
@@ -89,9 +91,28 @@ def table_values(fact: dict) -> List[str]:
     return [f"{round(value / 1e6):,}", f"{round(value / 1e3):,}"]
 
 
+def _number_pattern(number: str) -> str:
+    """Whole number: '4,601' does not match inside '64,601', '1,234,601' or '4,601.5'
+    (a browser treats '1,478,834' as one word, so a Text Fragment would not match there either)"""
+    return rf"(?<![\d.,]){re.escape(number)}(?![\d,]|\.\d)"
+
+
 def _contains_number(text: str, number: str) -> bool:
-    """Whole-number match: '4,601' does not match inside '64,601' or '4,601.5'"""
-    return re.search(rf"(?<![\d.,]){re.escape(number)}(?![\d,]|\.\d)", text) is not None
+    return re.search(_number_pattern(number), text) is not None
+
+
+def value_positions(number: str, doc: str) -> List[int]:
+    """Where the printed figure appears in the filing text"""
+    return [m.start() for m in re.finditer(_number_pattern(number), doc)]
+
+
+def value_fragment(fact: dict, doc: str) -> str:
+    """Text Fragment that highlights the figure as printed in the filing ('478,834'):
+    the first printed form (millions, then thousands) found in the text, else ''"""
+    for number in table_values(fact):
+        if value_positions(number, doc):
+            return "#:~:text=" + quote(number, safe="").replace("-", "%2D")
+    return ""
 
 
 MDNA_ITEMS = {"7", "2"}  # MD&A: Item 7 of a 10-K, Item 2 of a 10-Q

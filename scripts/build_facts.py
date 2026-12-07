@@ -17,16 +17,17 @@ import os
 import sys
 import time
 import urllib.request
+from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(ROOT, "backend"))
 sys.path.append(os.path.join(ROOT, "scripts"))
 
-from citation import cite  # noqa: E402
+from citation import md_to_plain  # noqa: E402
 from config import config  # noqa: E402
 from document_processor import DocumentProcessor  # noqa: E402
 from financial_facts import (FinancialFactStore, extract_facts, format_fact,  # noqa: E402
-                             pick_chunk, table_values)
+                             pick_chunk, table_values, value_fragment, value_positions)
 
 DATA = os.path.join(ROOT, "data")
 FILINGS = os.path.join(DATA, "sec_filings")
@@ -57,41 +58,81 @@ def company_facts(ticker: str, cik: int) -> dict:
         return json.load(f)
 
 
-def build() -> list:
+def build(audit: bool = False) -> list:
+    """Fact records with a citation that highlights the figure as printed in the filing.
+    With audit: for each highlighted figure, is its first occurrence (the one a browser
+    highlights) inside the table pick_chunk links it to?"""
     processor = DocumentProcessor(config.CHUNK_SIZE, config.CHUNK_OVERLAP)
-    records = []
+    records, stats, elsewhere = [], Counter(), []
     for meta_path in sorted(glob.glob(os.path.join(FILINGS, "*", "*.json"))):
         with open(meta_path) as f:
             meta = json.load(f)
+        md_path = meta_path[: -len(".json")] + ".md"
+        with open(md_path) as f:
+            doc = md_to_plain(f.read())
         facts = extract_facts(company_facts(meta["ticker"], filer_cik(meta)), meta["accession_no"])
-        _, chunks = processor.process_filing_document(meta_path[: -len(".json")] + ".md")
-        linked = 0
+        _, chunks = processor.process_filing_document(md_path)
+        label = f"{meta['company']} {meta['form']} ({meta['period_of_report']}) (table)"
         for fact in facts:
+            fragment = value_fragment(fact, doc)
             chunk = pick_chunk(table_values(fact), chunks)
-            if chunk:
-                citation = cite({"text": chunk.raw_text, "url": meta["url"], "company": meta["company"],
-                                 "form": meta["form"], "period_of_report": meta["period_of_report"],
-                                 "section": f"Item {chunk.item_number}" if chunk.item_number else None})
-                citation = {"label": citation["label"] + " (table)", "url": citation["url"], "linked": True}
-                linked += 1
-            else:  # figure not found in a table: link the filing without a highlight
-                citation = {"label": f"{meta['company']} {meta['form']} ({meta['period_of_report']})",
-                            "url": meta["url"], "linked": False}
+            citation = {"label": label, "url": meta["url"] + fragment, "linked": chunk is not None}
             records.append({"ticker": meta["ticker"], "company": meta["company"], "form": meta["form"],
                             "period_of_report": meta["period_of_report"], "accession": meta["accession_no"],
                             **fact, "citation": citation})
-        print(f"{meta['ticker']:<6} {meta['form']:<5} {meta['period_of_report']}  "
-              f"{len(facts):>3} facts, {linked:>3} linked to a table")
+            if audit:
+                where = _first_occurrence(fact, doc, chunk)
+                stats[where] += 1
+                if where.startswith("elsewhere") and len(elsewhere) < 12:
+                    elsewhere.append(f"{meta['ticker']} {meta['form']} {fact['metric']} {fact['end']}: "
+                                     f"{_line_at(doc, fact)}")
+        print(f"{meta['ticker']:<6} {meta['form']:<5} {meta['period_of_report']}  {len(facts):>3} facts")
+    if audit:
+        print(f"\nWhere the browser highlights each figure ({len(records)} facts):")
+        for key, n in stats.most_common():
+            print(f"  {key:<55}{n}")
+        print("\nExamples highlighted elsewhere (the line of the first occurrence):")
+        for e in elsewhere:
+            print("  " + e)
     return records
+
+
+def _first_match(fact: dict, doc: str):
+    """(printed figure, position of its first occurrence) or None"""
+    for number in table_values(fact):
+        positions = value_positions(number, doc)
+        if positions:
+            return number, positions[0]
+    return None
+
+
+def _first_occurrence(fact: dict, doc: str, chunk) -> str:
+    match = _first_match(fact, doc)
+    if not match:
+        return "no highlight (figure not printed)"
+    if chunk is None:
+        return "elsewhere (no table linked)"
+    table_rows = [line for line in md_to_plain(chunk.raw_text).splitlines() if line.startswith("|")]
+    start = doc.find(table_rows[0]) if table_rows else -1
+    end = doc.find(table_rows[-1], start) + len(table_rows[-1]) if start >= 0 else -1
+    if start <= match[1] < end:
+        return "in the linked table"
+    return "elsewhere (another table or text, same figure)"
+
+
+def _line_at(doc: str, fact: dict) -> str:
+    number, pos = _first_match(fact, doc)
+    line = doc[doc.rfind("\n", 0, pos) + 1: doc.find("\n", pos)]
+    return " ".join(line.split())[:110]
 
 
 def report(store: FinancialFactStore):
     """For each company-figure pair of the evaluation (as in eval_retrieval.py): is the
-    expected figure the latest revenue fact, and is it linked to a table?"""
+    expected figure the latest revenue fact, and is it highlighted?"""
     from eval_retrieval import load_pairs
     from run_eval import fact_present
 
-    found = linked = 0
+    found = 0
     pairs = load_pairs()
     print(f"\n{'pair':<16}{'expected':>10}  result")
     for qid, _, ticker, expected in pairs:
@@ -100,18 +141,18 @@ def report(store: FinancialFactStore):
         line = format_fact(facts[0]) if facts else "no fact"
         ok = bool(facts) and fact_present(expected, line)
         found += ok
-        linked += ok and facts[0]["citation"]["linked"]
         mark = "OK " if ok else "BAD"
-        link = "" if not facts else ("  [table]" if facts[0]["citation"]["linked"] else "  [no table]")
+        link = "" if not facts else ("  [highlight]" if "#:~:text=" in facts[0]["citation"]["url"] else "  [no highlight]")
         print(f"{qid + '/' + ticker:<16}{expected:>10}  {mark} {line[:90]}{link}")
-    print(f"\nExpected figure found: {found}/{len(pairs)}; of those linked to a table: {linked}/{found}")
+    print(f"\nExpected figure found: {found}/{len(pairs)}")
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--report", action="store_true", help="coverage of the evaluation's figures")
+    parser.add_argument("--audit", action="store_true", help="where the citation highlights each figure")
     args = parser.parse_args()
-    records = build()
+    records = build(audit=args.audit)
     path = os.path.join(DATA, "financial_facts.json")
     with open(path, "w") as f:
         json.dump(records, f, indent=1)

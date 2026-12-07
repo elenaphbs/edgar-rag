@@ -11,6 +11,7 @@ from financial_facts import (
     format_fact,
     pick_chunk,
     table_values,
+    value_fragment,
 )
 
 ACCN = "0001326801-26-000050"  # the filing in the knowledge base
@@ -209,3 +210,28 @@ class TestFormatFact:
         r = record(metric="eps_diluted", value=7.25)
         r["unit"] = "USD/shares"
         assert "$7.25 per share" in format_fact(r)
+
+
+class TestValueFragment:
+    """Citation highlight: the figure as printed in the filing"""
+
+    def test_millions(self):
+        doc = "| Total net sales | 478,834 | | 416,161 |"
+        assert value_fragment({"value": 478_834_000_000, "unit": "USD"}, doc) == "#:~:text=478%2C834"
+
+    def test_thousands_when_millions_not_printed(self):
+        doc = "(In thousands) | Revenue | 64,601,000 |"
+        assert value_fragment({"value": 64_601_000_000, "unit": "USD"}, doc) == "#:~:text=64%2C601%2C000"
+
+    def test_per_share(self):
+        assert value_fragment({"value": 7.25, "unit": "USD/shares"}, "| Diluted | $ | 7.25 |") == "#:~:text=7.25"
+
+    def test_not_inside_a_longer_number(self):
+        """'478,834' inside '1,478,834' is not the figure"""
+        assert value_fragment({"value": 478_834_000_000, "unit": "USD"}, "| Total | 1,478,834 |") == ""
+
+    def test_not_found(self):
+        assert value_fragment({"value": 478_834_000_000, "unit": "USD"}, "no numbers here") == ""
+
+    def test_negative_value_highlights_the_digits(self):
+        assert value_fragment({"value": -1_234_000_000, "unit": "USD"}, "| Net loss | (1,234) |") == "#:~:text=1%2C234"
