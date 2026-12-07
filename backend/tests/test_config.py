@@ -57,8 +57,13 @@ class TestConfig:
         assert default_config.WEAVIATE_PORT == 8080
         assert default_config.WEAVIATE_GRPC_PORT == 50051
 
+        # Test cross-encoder reranking settings
+        assert default_config.RERANK_MODEL == ""  # off by default until confirmed end to end (evals/RESULTS.md)
+        assert default_config.RERANK_CANDIDATES == 30
+
         # Test data path
         assert default_config.DATA_PATH == "../data/sec_filings"
+        assert default_config.FINANCIAL_FACTS_PATH == "../data/financial_facts.json"
 
     def test_broken_max_results_configuration(self):
         """Test the critical MAX_RESULTS=0 configuration issue is fixed"""
@@ -96,6 +101,8 @@ class TestConfig:
                 "WEAVIATE_PORT": "9090",
                 "WEAVIATE_GRPC_PORT": "50052",
                 "DATA_PATH": "/data/sec_filings",
+                "RERANK_MODEL": "BAAI/bge-reranker-base",
+                "RERANK_CANDIDATES": "50",
             }
         )
         # Create new config instance from the class that picked up env vars
@@ -110,6 +117,8 @@ class TestConfig:
         assert test_config.WEAVIATE_PORT == 9090  # Converted to int
         assert test_config.WEAVIATE_GRPC_PORT == 50052
         assert test_config.DATA_PATH == "/data/sec_filings"
+        assert test_config.RERANK_MODEL == "BAAI/bge-reranker-base"
+        assert test_config.RERANK_CANDIDATES == 50  # Converted to int
 
     def test_env_vars_read_at_class_definition(self):
         """Test that env vars set after import do not affect Config()"""

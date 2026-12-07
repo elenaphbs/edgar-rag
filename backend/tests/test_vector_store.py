@@ -535,3 +535,87 @@ class TestVectorStore:
         assert results.distances == []
         assert results.error == "Test error message"
         assert results.is_empty()
+
+
+class TestRerank:
+    """Cross-encoder reranking of the hybrid search candidates"""
+
+    @pytest.fixture
+    def cross_encoder(self):
+        with patch("vector_store.CrossEncoder") as mock_ce_class:
+            yield mock_ce_class
+
+    def make_reranking_store(self, cfg, candidates=3):
+        return VectorStore(
+            host=cfg.WEAVIATE_HOST,
+            port=cfg.WEAVIATE_PORT,
+            grpc_port=cfg.WEAVIATE_GRPC_PORT,
+            embedding_model=cfg.EMBEDDING_MODEL,
+            max_results=2,
+            alpha=cfg.HYBRID_ALPHA,
+            query_prefix=QUERY_PREFIX,
+            rerank_model="BAAI/bge-reranker-base",
+            rerank_candidates=candidates,
+        )
+
+    def test_no_reranker_loaded_by_default(self, test_config, mock_weaviate, cross_encoder):
+        """Without rerank_model, no cross-encoder is loaded and hybrid gets limit = max_results"""
+        vector_store = make_vector_store(test_config)
+        vector_store.search("Google Cloud revenue")
+
+        cross_encoder.assert_not_called()
+        assert hybrid_kwargs(mock_weaviate.content)["limit"] == 5
+
+    def test_reranker_loads_cross_encoder_model(self, test_config, mock_weaviate, cross_encoder):
+        """The cross-encoder model named by rerank_model is loaded once at start-up"""
+        self.make_reranking_store(test_config)
+
+        cross_encoder.assert_called_once_with("BAAI/bge-reranker-base")
+
+    def test_rerank_fetches_candidates_and_returns_top_by_cross_encoder(
+        self, test_config, mock_weaviate, cross_encoder
+    ):
+        """Hybrid search fetches rerank_candidates; the cross-encoder order decides the top max_results"""
+        mock_weaviate.content.query.hybrid.return_value = make_weaviate_response(
+            [content_props("first"), content_props("second"), content_props("third")]
+        )
+        # Cross-encoder ranks the hybrid #3 highest, then #1, then #2
+        cross_encoder.return_value.predict.return_value = [0.2, 0.1, 0.9]
+        vector_store = self.make_reranking_store(test_config, candidates=3)
+
+        result = vector_store.search("Google Cloud revenue")
+
+        assert hybrid_kwargs(mock_weaviate.content)["limit"] == 3
+        assert result.documents == ["third", "first"]
+        assert result.distances == pytest.approx([0.9, 0.2])
+
+    def test_rerank_scores_query_against_chunk_content(
+        self, test_config, mock_weaviate, cross_encoder
+    ):
+        """The cross-encoder reads (query, content) pairs: content keeps the company / Item context"""
+        props = content_props("Google Cloud revenues increased")
+        mock_weaviate.content.query.hybrid.return_value = make_weaviate_response([props])
+        cross_encoder.return_value.predict.return_value = [0.5]
+        vector_store = self.make_reranking_store(test_config)
+
+        vector_store.search("Google Cloud revenue")
+
+        pairs = cross_encoder.return_value.predict.call_args.args[0]
+        assert pairs == [("Google Cloud revenue", props["content"])]
+
+    def test_rerank_candidates_never_below_limit(self, test_config, mock_weaviate, cross_encoder):
+        """Asking for more results than rerank_candidates still fetches enough candidates"""
+        vector_store = self.make_reranking_store(test_config, candidates=3)
+
+        vector_store.search("Google Cloud revenue", limit=8)
+
+        assert hybrid_kwargs(mock_weaviate.content)["limit"] == 8
+
+    def test_rerank_skipped_when_no_candidates(self, test_config, mock_weaviate, cross_encoder):
+        """No hybrid results: the cross-encoder is not called and the result is empty"""
+        vector_store = self.make_reranking_store(test_config)
+
+        result = vector_store.search("Google Cloud revenue")
+
+        cross_encoder.return_value.predict.assert_not_called()
+        assert result.is_empty()

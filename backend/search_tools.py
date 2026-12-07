@@ -1,8 +1,10 @@
 import logging
+import re
 from abc import ABC, abstractmethod
 from typing import Any, Dict, Optional, Protocol
 
 from citation import cite
+from financial_facts import METRICS, FinancialFactStore, format_fact
 from vector_store import SearchResults, VectorStore
 
 logger = logging.getLogger(__name__)
@@ -222,6 +224,87 @@ class FilingOutlineTool(Tool):
             return f"Error retrieving filing outline: {str(e)}"
 
 
+GENERIC_WORDS = {"inc", "corp", "corporation", "company", "the", "group", "holdings", "and", "co"}
+
+
+class FinancialMetricTool(Tool):
+    """Standard financial figures from XBRL (financial_facts.py), each cited with the
+    table that prints it. The LLM gets one labelled line per period instead of a table."""
+
+    def __init__(self, vector_store: VectorStore, facts: FinancialFactStore):
+        self.store = vector_store
+        self.facts = facts
+        self.last_sources = []
+        self.last_source_links = []
+
+    def get_tool_definition(self) -> Dict[str, Any]:
+        return {
+            "name": "get_financial_metric",
+            "description": (
+                "Exact standard financial figures from the XBRL data of a company's 10-K or 10-Q, "
+                "with the period stated (latest period first, then comparatives). Use for total revenue, "
+                "net income, operating income, diluted EPS, total assets, total liabilities, "
+                "stockholders' equity, cash, long-term debt and operating cash flow. 'revenue' is total "
+                "revenue: for retailers' net sales (excluding membership fees), segment or geographic "
+                "figures, and anything else, use search_filings"
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "company_name": {
+                        "type": "string",
+                        "description": "Company name or ticker (e.g. 'Alphabet', 'MSFT', 'Tesla')",
+                    },
+                    "metric": {"type": "string", "enum": list(METRICS)},
+                    "form_type": {
+                        "type": "string",
+                        "enum": ["10-K", "10-Q"],
+                        "description": "10-K for annual figures, 10-Q for the latest quarter",
+                    },
+                    "period": {
+                        "type": "string",
+                        "enum": ["annual", "quarter", "ytd"],
+                        "description": "Default: annual for a 10-K, the quarter for a 10-Q; "
+                        "ytd = six or nine months to date",
+                    },
+                },
+                "required": ["company_name", "metric"],
+            },
+        }
+
+    def execute(self, company_name: str, metric: str, form_type: Optional[str] = None,
+                period: Optional[str] = None) -> str:
+        if metric not in METRICS:
+            return f"Unknown metric '{metric}'. Use search_filings for this figure."
+        ticker = self.store._resolve_company_name(company_name)
+        if not ticker or not self._names_match(company_name, ticker):
+            return f"No company found matching '{company_name}'. Use search_filings instead."
+        facts = self.facts.lookup(ticker, metric, form_type=form_type, period=period)
+        if not facts:
+            return (f"No XBRL value for {metric} of {company_name}"
+                    f"{' in the ' + form_type if form_type else ''}. Use search_filings instead.")
+        for fact in facts[:1]:  # cite the latest period's table (comparatives are in the same table)
+            source, link = fact["citation"]["label"], fact["citation"]["url"]
+            if (source, link) not in zip(self.last_sources, self.last_source_links):
+                self.last_sources.append(source)
+                self.last_source_links.append(link)
+        lines = [format_fact(f) for f in facts]
+        lines.append("Only these periods are available. If the question asks for another period, "
+                     "answer that it was not found in the filings.")
+        return "\n".join(lines)
+
+    def _names_match(self, company_name: str, ticker: str) -> bool:
+        """The catalog search behind _resolve_company_name always returns the closest company,
+        even for one not in the knowledge base ('Netflix' -> Coca-Cola). Accept the ticker
+        itself or a word of the name that appears in the resolved company's name."""
+        if company_name.strip().upper() == ticker:
+            return True
+        resolved = self.facts.company_name(ticker).lower()
+        words = [w for w in re.findall(r"[a-z]+", company_name.lower()) if len(w) >= 3 and w not in GENERIC_WORDS]
+        long_ticker = ticker.lower() if len(ticker) >= 4 else None  # 'google' for GOOGL
+        return any(w in resolved or (long_ticker and w.startswith(long_ticker)) for w in words)
+
+
 class ToolManager:
     """Manages available tools for the AI"""
 
@@ -250,21 +333,22 @@ class ToolManager:
 
         return self.tools[tool_name].execute(**kwargs)
 
-    def get_last_sources(self) -> list:
-        """Get sources from the last search operation"""
-        # Check all tools for last_sources attribute
+    def _last_pairs(self) -> list:
+        """(source, link) of every tool that tracks sources, in tool order, without duplicates"""
+        pairs = []
         for tool in self.tools.values():
-            if hasattr(tool, "last_sources") and tool.last_sources:
-                return tool.last_sources
-        return []
+            for pair in zip(getattr(tool, "last_sources", []) or [], getattr(tool, "last_source_links", []) or []):
+                if pair not in pairs:
+                    pairs.append(pair)
+        return pairs
+
+    def get_last_sources(self) -> list:
+        """Sources of the current query, from all tools (search and financial metrics)"""
+        return [source for source, _ in self._last_pairs()]
 
     def get_last_source_links(self) -> list:
-        """Get source links from the last search operation"""
-        # Check all tools for last_source_links attribute
-        for tool in self.tools.values():
-            if hasattr(tool, "last_source_links") and tool.last_source_links:
-                return tool.last_source_links
-        return []
+        """Links matching get_last_sources()"""
+        return [link for _, link in self._last_pairs()]
 
     def reset_sources(self):
         """Reset sources from all tools that track sources"""

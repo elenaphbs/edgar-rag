@@ -38,3 +38,6 @@ report/body.tex
 # Office lock files and the course template
 ~$*
 W12-F26 - Final Projects.pptx
+
+# XBRL company facts cache (scripts/build_facts.py); data/financial_facts.json is kept
+data/xbrl/

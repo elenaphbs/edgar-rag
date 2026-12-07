@@ -95,9 +95,51 @@ class TestRAGSystem:
                 5,
                 0.5,
                 test_config.EMBEDDING_QUERY_PREFIX,
+                rerank_model=test_config.RERANK_MODEL or None,
+                rerank_candidates=test_config.RERANK_CANDIDATES,
             )
             mock_ai_gen.assert_called_once_with("test-api-key", "claude-sonnet-5-5")
             mock_session.assert_called_once_with(2)
+
+    def test_init_passes_rerank_settings(self, test_config):
+        """RERANK_MODEL / RERANK_CANDIDATES reach the VectorStore"""
+        test_config.RERANK_MODEL = "BAAI/bge-reranker-base"
+        test_config.RERANK_CANDIDATES = 25
+        with (
+            patch("rag_system.DocumentProcessor"),
+            patch("rag_system.VectorStore") as mock_vector_store,
+            patch("rag_system.AIGenerator"),
+            patch("rag_system.SessionManager"),
+        ):
+            RAGSystem(test_config)
+
+            kwargs = mock_vector_store.call_args.kwargs
+            assert kwargs["rerank_model"] == "BAAI/bge-reranker-base"
+            assert kwargs["rerank_candidates"] == 25
+
+    def test_financial_metric_tool_registered_when_facts_exist(self, test_config, tmp_path):
+        facts = tmp_path / "financial_facts.json"
+        facts.write_text("[]")
+        test_config.FINANCIAL_FACTS_PATH = str(facts)
+        with (
+            patch("rag_system.DocumentProcessor"),
+            patch("rag_system.VectorStore"),
+            patch("rag_system.AIGenerator"),
+            patch("rag_system.SessionManager"),
+        ):
+            rag_system = RAGSystem(test_config)
+            assert "get_financial_metric" in rag_system.tool_manager.tools
+
+    def test_no_financial_metric_tool_without_facts(self, test_config, tmp_path):
+        test_config.FINANCIAL_FACTS_PATH = str(tmp_path / "missing.json")
+        with (
+            patch("rag_system.DocumentProcessor"),
+            patch("rag_system.VectorStore"),
+            patch("rag_system.AIGenerator"),
+            patch("rag_system.SessionManager"),
+        ):
+            rag_system = RAGSystem(test_config)
+            assert "get_financial_metric" not in rag_system.tool_manager.tools
 
     def test_init_with_broken_config(self, broken_config):
         """Test RAGSystem initialization with broken MAX_RESULTS=0 config"""
@@ -119,6 +161,8 @@ class TestRAGSystem:
                 0,  # This is the broken MAX_RESULTS=0 value
                 broken_config.HYBRID_ALPHA,
                 broken_config.EMBEDDING_QUERY_PREFIX,
+                rerank_model=broken_config.RERANK_MODEL or None,
+                rerank_candidates=broken_config.RERANK_CANDIDATES,
             )
 
     def test_query_successful_with_tool_use(self, test_config):

@@ -78,6 +78,25 @@ The first Claude baseline scored 25/28. Two of the three failures were bugs in t
 - **Crash on some questions**: after the last round of searches, Claude Sonnet 5.5 sometimes returned only a thinking block and no text, which raised an error. The final call now tells the model to answer from the results it has (`ai_generator.py`).
 - **Financial tables not found by search**: the title and units above a table ("Consolidated Statements of Income", "(In millions)") were split off from the table chunk, so search could not match the table to a question. Up to 3 short lines above a table are now kept with it (`document_processor.py`). Micron's revenue table went from not retrieved to rank 1.
 
+## Cross-encoder reranking (retrieval only)
+
+Date: 2026-12-06. Same method as the retrieval step of the `alpha` / top-k tuning (report Section 6.4, Step 1): the 23 company-question pairs of the numeric, quarterly and comparison questions, searched with the question text, filtered to the company and form, counting a hit when a chunk with the expected figure is returned. The new row fetches 30 candidates, reranks them with `BAAI/bge-reranker-base` and keeps the top 5 (`scripts/eval_retrieval.py --rerank`; the first two rows reproduce the report's table exactly).
+
+| `alpha` | 0.0 | 0.25 | 0.5 | 0.75 | 1.0 | Search latency |
+|---|---|---|---|---|---|---|
+| Answer in top 5 | 12/23 | 13/23 | 13/23 | 16/23 | 15/23 | 20 ms |
+| Answer in top 10 | 14/23 | 15/23 | 19/23 | 19/23 | 21/23 | 18 ms |
+| Answer in top 5 after rerank | 18/23 | 16/23 | 19/23 | 18/23 | 19/23 | 1,002 ms |
+
+At the deployed `alpha` = 0.5, reranking raises the top 5 from 13 to 19, the level of the top 10:
+
+- Gained: JPMorgan (num-08), UnitedHealth (num-09), and 5 comparison pairs (Visa, Mastercard, Nvidia, AbbVie, Walmart). Three of these (Mastercard, AbbVie, Walmart) are not even in the top 10 without reranking.
+- Lost: Meta's quarterly revenue (qtr-04).
+- Still missed: Microsoft's and Nvidia's annual revenue (num-02, num-03).
+- Cost: about 1 s per search on a MacBook Pro (M3 Pro).
+
+The reranker stays **off by default** (`RERANK_MODEL=""`) until an end-to-end run with both models confirms the gain. Per-pair hits: `evals/results/retrieval/step1_rerank.json`.
+
 ## Limitations
 
 - **Small question set** (28 questions, one run per model). A difference of one or two questions is within run-to-run variation; Qwen samples at temperature 0.6.
@@ -102,6 +121,11 @@ docker exec -w /app edgar-rag-app-1 uv run --no-sync python scripts/run_eval.py
 
 # Comparison table
 uv run python scripts/run_eval.py --compare evals/results/*.json
+
+# Reranking, retrieval only (no LLM)
+uv run python scripts/eval_retrieval.py --rerank
+# Reranking, end to end
+RERANK_MODEL=BAAI/bge-reranker-base uv run python scripts/run_eval.py --retrieval-tag
 ```
 
 Per-question answers, sources and latencies are in `evals/results/*.json`.

@@ -7,6 +7,7 @@ Usage (from the repo root, Weaviate running):
     uv run python scripts/run_eval.py                       # run all questions
     uv run python scripts/run_eval.py --ids num-01,cmp-02   # run a few
     uv run python scripts/run_eval.py --compare evals/results/a.json evals/results/b.json
+    uv run python scripts/run_eval.py --rescore evals/results/*.json   # after changing the scoring rules
 """
 
 import argparse
@@ -27,17 +28,19 @@ REFUSAL_PHRASES = ["not found", "not available", "no information", "does not con
                    "don't give", "do not give", "doesn't give", "does not give",
                    "don't report", "do not report", "doesn't report", "does not report",
                    "don't include", "do not include", "doesn't include", "does not include",
-                   "not provided", "aren't in", "isn't in", "not mentioned", "did not find",
+                   "not provided", "aren't in", "isn't in", "weren't in", "wasn't in",
+                   "not mentioned", "did not find", "not explicitly stated", "not stated",
+                   "don't say", "do not say", "doesn't say", "does not say",
                    "do not provide", "does not provide", "doesn't provide"]
 
 
 def fact_present(fact: str, answer: str) -> bool:
-    """Numbers like '478,834' (in millions) also match '478834' or '$478.8 billion'"""
+    """Numbers like '478,834' (in millions) also match '478834', '$478.8 billion' or '$478.83 billion'"""
     if re.fullmatch(r"[\d,]+", fact):
         digits = fact.replace(",", "")
         plain = answer.replace(",", "")
-        billions = f"{int(digits) / 1000:.1f}"
-        return digits in plain or billions in plain
+        billions = [f"{int(digits) / 1000:.1f}", f"{int(digits) / 1000:.2f}"]
+        return digits in plain or any(b in plain for b in billions)
     return fact.lower() in answer.lower()
 
 
@@ -79,6 +82,9 @@ def run(args):
     model = config.llm_model_name
     if args.retrieval_tag:
         model += f" alpha={config.HYBRID_ALPHA} k={config.MAX_RESULTS}"
+        model += f" rerank={config.RERANK_CANDIDATES}" if config.RERANK_MODEL else " rerank=off"
+    if rag.metric_tool:
+        model += " xbrl"  # the get_financial_metric tool was available
     file_stem = re.sub(r"[^\w.-]+", "-", model).strip("-")
     os.makedirs(os.path.join(ROOT, "evals", "results"), exist_ok=True)
     path = os.path.join(ROOT, "evals", "results", f"{file_stem}_{datetime.now():%Y%m%d-%H%M%S}.json")
@@ -112,14 +118,35 @@ def table(results: list) -> str:
     return "\n".join(lines)
 
 
+def rescore(paths: list):
+    """Re-apply is_correct to saved results (after a scoring fix); rewrites 'correct' in place"""
+    for path in paths:
+        with open(path) as f:
+            result = json.load(f)
+        changed = []
+        for r in result["records"]:
+            correct = r["error"] is None and is_correct(r, r["answer"], r["sources"])
+            if correct != r["correct"]:
+                changed.append(f"{r['id']} {'BAD->OK' if correct else 'OK->BAD'}")
+                r["correct"] = correct
+        if changed:  # rewrite only when a score changed, so unchanged files keep their exact bytes
+            with open(path, "w") as f:
+                json.dump(result, f, indent=2)
+        total = sum(r["correct"] for r in result["records"])
+        print(f"{os.path.basename(path)}: {total}/{len(result['records'])}  {', '.join(changed) or 'unchanged'}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--ids", help="comma-separated question ids")
     parser.add_argument("--compare", nargs="+", help="results files to compare")
+    parser.add_argument("--rescore", nargs="+", help="results files to re-score in place with the current rules")
     parser.add_argument("--retrieval-tag", action="store_true",
-                        help="add HYBRID_ALPHA and MAX_RESULTS to the model name, for retrieval sweeps")
+                        help="add HYBRID_ALPHA, MAX_RESULTS and reranking to the model name, for retrieval sweeps")
     args = parser.parse_args()
-    if args.compare:
+    if args.rescore:
+        rescore(args.rescore)
+    elif args.compare:
         print(table([json.load(open(p)) for p in args.compare]))
     else:
         run(args)

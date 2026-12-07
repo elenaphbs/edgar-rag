@@ -7,7 +7,8 @@ from typing import Dict, List, Optional, Tuple
 from ai_generator import AIGenerator, LocalAIGenerator
 from document_processor import DocumentProcessor
 from models import Filing, FilingChunk, Section
-from search_tools import FilingOutlineTool, FilingSearchTool, ToolManager
+from financial_facts import FinancialFactStore
+from search_tools import FilingOutlineTool, FilingSearchTool, FinancialMetricTool, ToolManager
 
 logger = logging.getLogger(__name__)
 from session_manager import SessionManager
@@ -32,6 +33,8 @@ class RAGSystem:
             config.MAX_RESULTS,
             config.HYBRID_ALPHA,
             config.EMBEDDING_QUERY_PREFIX,
+            rerank_model=config.RERANK_MODEL or None,
+            rerank_candidates=config.RERANK_CANDIDATES,
         )
         if config.LLM_PROVIDER == "local":
             self.ai_generator = LocalAIGenerator(
@@ -51,6 +54,11 @@ class RAGSystem:
         self.outline_tool = FilingOutlineTool(self.vector_store)
         self.tool_manager.register_tool(self.search_tool)
         self.tool_manager.register_tool(self.outline_tool)
+        self.metric_tool = None
+        if config.FINANCIAL_FACTS_PATH and os.path.isfile(config.FINANCIAL_FACTS_PATH):
+            facts = FinancialFactStore.from_file(config.FINANCIAL_FACTS_PATH)
+            self.metric_tool = FinancialMetricTool(self.vector_store, facts)
+            self.tool_manager.register_tool(self.metric_tool)
 
     def add_filing_document(self, file_path: str) -> Tuple[Filing, int]:
         """

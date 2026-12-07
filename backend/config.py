@@ -42,6 +42,13 @@ class Config:
     # Hybrid search: 0 = pure keyword (BM25), 1 = pure vector
     HYBRID_ALPHA: float = float(os.getenv("HYBRID_ALPHA", "0.5"))
 
+    # Cross-encoder reranking: hybrid search fetches RERANK_CANDIDATES chunks, the
+    # cross-encoder keeps the best MAX_RESULTS. Off by default (""): it raises the
+    # answer-in-top-5 rate (13/23 -> 19/23, evals/RESULTS.md) but adds ~1 s per
+    # search and gave Qwen no clear end-to-end gain. Turn on: RERANK_MODEL=BAAI/bge-reranker-base
+    RERANK_MODEL: str = os.getenv("RERANK_MODEL", "")
+    RERANK_CANDIDATES: int = int(os.getenv("RERANK_CANDIDATES", "30"))
+
     # Weaviate connection
     WEAVIATE_HOST: str = os.getenv("WEAVIATE_HOST", "localhost")
     WEAVIATE_PORT: int = int(os.getenv("WEAVIATE_PORT", "8080"))
@@ -52,6 +59,10 @@ class Config:
 
     # Filings location (Markdown + metadata JSON per filing)
     DATA_PATH: str = os.getenv("DATA_PATH", "../data/sec_filings")
+
+    # Standard financial figures from XBRL (scripts/build_facts.py). If the file exists,
+    # the LLM gets the get_financial_metric tool; "" or a missing file turns it off.
+    FINANCIAL_FACTS_PATH: str = os.getenv("FINANCIAL_FACTS_PATH", "../data/financial_facts.json")
 
 
     @property

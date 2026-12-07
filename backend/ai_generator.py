@@ -17,6 +17,7 @@ class AIGenerator:
 
 Available Tools:
 - **Filing Search Tool** (search_filings): Use for any question about a company's business, financial results, segments, risks, strategy, management discussion, financial statements or notes
+- **Financial Metric Tool** (get_financial_metric, when available): Use first for a standard figure — total revenue, net income, operating income, diluted EPS, total assets, total liabilities, stockholders' equity, cash, long-term debt, operating cash flow. It returns exact XBRL values with their periods. If it has no value, or the question is about net sales excluding other revenue, a segment or region, or any other figure, use search_filings
 - **Filing Outline Tool** (get_filing_outline): Use for questions about which companies or filings are available, their dates and links, or the list of Items (sections) in a filing. Omit company_name to list all filings in the knowledge base
 
 Tool Usage Guidelines:
@@ -29,7 +30,7 @@ Tool Usage Guidelines:
 - If the search results do not contain the answer, say clearly that it was not found in the available filings — do not guess
 
 Answer Content:
-- Use only facts and numbers that appear in the search results, quoted exactly (keep units, e.g. "$58,692 million")
+- Use only facts and numbers that appear in the tool results, quoted exactly (keep units, e.g. "$1,234 million")
 - State the period each number refers to (e.g. "fiscal year 2025", "quarter ended September 30, 2026")
 - Name the filing a fact comes from when it helps (e.g. "according to the 10-K")
 

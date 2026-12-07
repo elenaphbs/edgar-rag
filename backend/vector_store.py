@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional
 
 import weaviate
 from models import Filing, FilingChunk
-from sentence_transformers import SentenceTransformer
+from sentence_transformers import CrossEncoder, SentenceTransformer
 from weaviate.classes.config import Configure, DataType, Property, Tokenization
 from weaviate.classes.query import Filter, MetadataQuery
 from weaviate.util import generate_uuid5
@@ -58,10 +58,17 @@ class VectorStore:
         max_results: int = 5,
         alpha: float = 0.5,
         query_prefix: str = "",
+        rerank_model: Optional[str] = None,
+        rerank_candidates: int = 30,
     ):
         self.max_results = max_results
         self.alpha = alpha
         self.query_prefix = query_prefix
+        self.rerank_candidates = rerank_candidates
+
+        # Optional cross-encoder: hybrid search fetches rerank_candidates chunks,
+        # the cross-encoder reads each (query, chunk) pair and keeps the best ones
+        self.reranker = CrossEncoder(rerank_model) if rerank_model else None
 
         # Initialize Weaviate client
         self.client = weaviate.connect_to_local(
@@ -169,6 +176,8 @@ class VectorStore:
         # Step 3: Hybrid search (BM25 keyword + vector) over filing content
         # Use provided limit or fall back to configured max_results
         search_limit = limit if limit is not None else self.max_results
+        # With a reranker, fetch more candidates than needed and let it pick
+        fetch_limit = max(search_limit, self.rerank_candidates) if self.reranker else search_limit
 
         try:
             response = self.filing_content.query.hybrid(
@@ -176,11 +185,13 @@ class VectorStore:
                 vector=self._embed_query(query),
                 alpha=self.alpha,
                 query_properties=["content"],
-                limit=search_limit,
+                limit=fetch_limit,
                 filters=filters,
                 return_metadata=MetadataQuery(score=True),
             )
             results = SearchResults.from_weaviate(response)
+            if self.reranker and not results.is_empty():
+                results = self._rerank(query, results, search_limit)
         except Exception as e:
             logger.debug("Search error for %r: %s", query, e)
             return SearchResults.empty(f"Search error: {str(e)}")
@@ -198,6 +209,22 @@ class VectorStore:
                 meta.get("raw_text", ""),
             )
         return results
+
+    def _rerank(self, query: str, results: SearchResults, limit: int) -> SearchResults:
+        """Re-order hybrid candidates by cross-encoder score and keep the top `limit`.
+
+        The cross-encoder reads `content` (passage with its company / Item context),
+        so e.g. a bare table of numbers still shows which statement it belongs to.
+        Returned scores are the cross-encoder's (higher is better).
+        """
+        pairs = [(query, meta.get("content", "")) for meta in results.metadata]
+        scores = [float(s) for s in self.reranker.predict(pairs)]
+        order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)[:limit]
+        return SearchResults(
+            documents=[results.documents[i] for i in order],
+            metadata=[results.metadata[i] for i in order],
+            distances=[scores[i] for i in order],
+        )
 
     def _resolve_company_name(self, company_name: str) -> Optional[str]:
         """Find the ticker for a company name ('Alphabet', 'GOOGL', 'Microsoft')"""

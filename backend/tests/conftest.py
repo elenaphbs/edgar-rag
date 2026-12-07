@@ -225,6 +225,7 @@ def test_config():
         WEAVIATE_HOST="localhost",
         WEAVIATE_PORT=8080,
         WEAVIATE_GRPC_PORT=50051,
+        FINANCIAL_FACTS_PATH="",  # no get_financial_metric tool unless a test adds facts
     )
 
 
@@ -244,6 +245,7 @@ def broken_config():
         WEAVIATE_HOST="localhost",
         WEAVIATE_PORT=8080,
         WEAVIATE_GRPC_PORT=50051,
+        FINANCIAL_FACTS_PATH="",  # no get_financial_metric tool unless a test adds facts
     )
 
 

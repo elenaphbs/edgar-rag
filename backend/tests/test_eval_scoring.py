@@ -1,0 +1,45 @@
+"""Scoring rules of scripts/run_eval.py"""
+
+import os
+import sys
+
+sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "scripts"))
+
+from run_eval import fact_present, is_correct  # noqa: E402
+
+UNANSWERABLE = {"category": "unanswerable", "key_facts": []}
+
+
+class TestFactPresent:
+    def test_millions_with_commas(self):
+        assert fact_present("200,966", "Revenue was $200,966 million.")
+
+    def test_billions_one_decimal(self):
+        assert fact_present("478,834", "Net sales were $478.8 billion.")
+
+    def test_billions_two_decimals(self):
+        """$200.97 billion is 200,966 million rounded to two decimals"""
+        assert fact_present("200,966", "Meta's total revenue in 2025 was $200.97 billion.")
+
+    def test_wrong_number_not_matched(self):
+        assert not fact_present("331,839", "Microsoft reported revenue of $214.4 billion.")
+
+
+class TestRefusal:
+    def test_past_tense_refusal(self):
+        answer = "Apple's net sales for fiscal 2015 weren't in the available filings."
+        assert is_correct(UNANSWERABLE, answer, [])
+
+    def test_wasnt_in_refusal(self):
+        assert is_correct(UNANSWERABLE, "That figure wasn't in the filings I searched.", [])
+
+    def test_not_stated_refusal(self):
+        answer = "The number of employees Tesla had in 2010 is not explicitly stated in the available SEC filings."
+        assert is_correct(UNANSWERABLE, answer, [])
+
+    def test_dont_say_refusal(self):
+        answer = "The available filings don't say how many employees Tesla had in 2010."
+        assert is_correct(UNANSWERABLE, answer, [])
+
+    def test_invented_number_is_not_a_refusal(self):
+        assert not is_correct(UNANSWERABLE, "Apple's total net sales in fiscal 2015 were $391,035 million.", [])

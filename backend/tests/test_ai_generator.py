@@ -743,3 +743,14 @@ class TestLocalAIGenerator:
 
         LocalAIGenerator("u", "qwen3:8b").generate_response("q")
         assert "reasoning_effort" not in client.chat.completions.create.call_args.kwargs
+
+
+class TestSystemPromptFinancialMetric:
+    def test_prompt_routes_standard_figures_to_the_metric_tool(self):
+        from ai_generator import AIGenerator
+        assert "get_financial_metric" in AIGenerator.SYSTEM_PROMPT
+
+    def test_prompt_example_is_not_a_real_figure(self):
+        """Qwen copied the format example '$58,692 million' as Eli Lilly's revenue"""
+        from ai_generator import AIGenerator
+        assert "58,692" not in AIGenerator.SYSTEM_PROMPT
