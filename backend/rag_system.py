@@ -51,7 +51,7 @@ class RAGSystem:
                 config.ANTHROPIC_API_KEY, config.ANTHROPIC_MODEL
             )
         self.session_manager = SessionManager(config.MAX_HISTORY)
-        self.last_verification = None
+        self.last_evidence = None  # the evidence check's verdict, for the evaluation
 
         # Initialize search tools
         self.tool_manager = ToolManager()
@@ -165,18 +165,15 @@ class RAGSystem:
         start = time.time()
         self.tool_manager.last_tool_calls = []  # keep only this query's tool calls
 
-        # Generate response using AI with tools
-        response = self.ai_generator.generate_response(
-            query=prompt,
-            conversation_history=history,
-            tools=self.tool_manager.get_tool_definitions(),
-            tool_manager=self.tool_manager,
-        )
-
         if self.config.VERIFY_ANSWERS:
-            response, sources, source_links = self._verify(query, response)
+            response, sources, source_links = self._answer_from_evidence(query, prompt, history)
         else:
-            # Get sources and source links from the search tool
+            response = self.ai_generator.generate_response(
+                query=prompt,
+                conversation_history=history,
+                tools=self.tool_manager.get_tool_definitions(),
+                tool_manager=self.tool_manager,
+            )
             sources = self.tool_manager.get_last_sources()
             source_links = self.tool_manager.get_last_source_links()
 
@@ -195,33 +192,42 @@ class RAGSystem:
         # Return response with sources and links from tool searches
         return response, sources, source_links
 
-    def _verify(self, question: str, answer: str) -> Tuple[str, List[str], List[str]]:
-        """Check the answer against the passages it was based on (AIGenerator.verify).
-        Unsupported: replaced by UNSUPPORTED_ANSWER, no sources. Supported: only the sources
-        it uses, each linked to its quote where the quote is found in one line or table cell.
-        An answer without sources (a refusal) is not checked; if the check fails, all
-        sources are kept."""
-        self.last_verification = None  # the verifier's verdict, for the evaluation
+    def _answer_from_evidence(self, question: str, prompt: str,
+                              history: Optional[str]) -> Tuple[str, List[str], List[str]]:
+        """Retrieve with the tools, check the passages against the question
+        (AIGenerator.check_evidence), then write the answer from the passages that pass.
+        Not enough evidence: UNSUPPORTED_ANSWER, no sources, no answer call. Sources are
+        the passages that pass, each linked to its quote where the quote is found in one
+        line or table cell. No passages (e.g. the list of filings): the retrieval reply.
+        If the check fails: the answer is written from all passages."""
+        self.last_evidence = None
+        draft = self.ai_generator.generate_response(
+            query=prompt,
+            conversation_history=history,
+            tools=self.tool_manager.get_tool_definitions(),
+            tool_manager=self.tool_manager,
+            retrieve_only=True,
+        )
         citations = self.tool_manager.get_last_citations()
         if not citations:
-            return answer, [], []
-        verdict = self.ai_generator.verify(question, answer, [c["text"] for c in citations])
-        self.last_verification = verdict
-        logger.debug("Verification: %s", verdict)
+            return draft or UNSUPPORTED_ANSWER, [], []
+        verdict = self.ai_generator.check_evidence(question, [c["text"] for c in citations], history)
+        self.last_evidence = verdict
+        logger.debug("Evidence check: %s", verdict)
         if verdict is None:
-            return answer, [c["label"] for c in citations], [c["link"] for c in citations]
-        if not verdict["supported"]:
+            chosen = citations
+            quotes: Dict[int, str] = {}
+        elif not verdict["supported"]:
             return UNSUPPORTED_ANSWER, [], []
-        sources, links = [], []
-        for n in verdict["sources"]:
-            citation = citations[n - 1]
-            link = citation["link"]
-            fragment = quote_fragment(verdict["quotes"].get(n, ""), citation["text"])
-            if citation["url"] and fragment:
-                link = citation["url"] + fragment
-            sources.append(citation["label"])
-            links.append(link)
-        return answer, sources, links
+        else:
+            chosen = [citations[n - 1] for n in verdict["sources"]]
+            quotes = {i: verdict["quotes"].get(n, "") for i, n in enumerate(verdict["sources"])}
+        answer = self.ai_generator.answer_from_passages(question, [c["text"] for c in chosen], history)
+        links = []
+        for i, citation in enumerate(chosen):
+            fragment = quote_fragment(quotes.get(i, ""), citation["text"])
+            links.append(citation["url"] + fragment if citation["url"] and fragment else citation["link"])
+        return answer, [c["label"] for c in chosen], links
 
     def get_filing_analytics(self) -> Dict:
         """Get analytics about the filing catalog"""

@@ -9,21 +9,46 @@ import openai
 
 logger = logging.getLogger(__name__)
 
-VERIFY_SYSTEM_PROMPT = """You check answers about companies' SEC filings against the passages they were based on.
+EVIDENCE_SYSTEM_PROMPT = """You check, before any answer is written, whether passages from companies' SEC filings contain the answer to a question.
 Reply with JSON only, no other text:
-{"supported": true or false, "sources": [passage numbers the answer uses], "quotes": {"passage number": "exact words"}}
+{"reason": "one sentence", "supported": true or false, "sources": [passage numbers that contain the answer], "quotes": {"passage number": "exact words"}}
 
-- supported: true if the facts and numbers that answer the question are stated in the passages, or computed from numbers in them (e.g. a difference or a ratio). Ignore extra background details. It is false only if the core answer is not in the passages, for example a figure for a period, or a fact about a person or company, that the passages do not state. An answer that says the information was not found is supported.
-- sources: the passages the answer actually relies on, usually one or two.
-- quotes: for each passage in sources, up to 10 words copied exactly from it that support the answer, from a single line or a single table cell (for example a name or a figure)."""
+- reason: first, in one sentence, what the question asks for and whether the passages state it.
+
+- supported: true only if the passages together state everything the question asks for, or numbers it can be computed from (e.g. a difference or a ratio). A question about several companies needs the figures for every company it names. A question about a period (a year, a quarter, "last year") needs facts for that period: a figure or fact for a different period does not answer it. "Latest" means each company's own most recent report, even if the companies' fiscal years end on different dates. A passage about a different company does not count.
+- sources: the passages that contain the answer, usually one or two; leave out passages that are only related.
+- quotes: for each passage in sources, up to 10 words copied exactly from it that answer the question, from a single line or a single table cell (for example a name or a figure)."""
+
+
+ANSWER_SYSTEM_PROMPT = """You answer questions about companies' SEC filings (annual reports on Form 10-K and quarterly reports on Form 10-Q) using only the numbered passages given with the question.
+
+- Use only facts and numbers that appear in the passages, quoted exactly (keep units, e.g. "$1,234 million"); a difference or ratio computed from them is fine
+- State the period each number refers to (e.g. "fiscal year 2025", "quarter ended September 30, 2026"), and name the filing when it helps (e.g. "according to the 10-K")
+- If the passages do not answer part of the question, say that part was not found in the available filings — never fill it in from memory
+- No meta-commentary: do not mention passages, searches or tools
+- Brief and direct: use short bullet points or a small table when comparing numbers"""
 
 
 VERIFY_MAX_TOKENS = 300  # the verdict is a short JSON; caps the time a looping model can take
 
 
-def verification_prompt(question: str, answer: str, passages: List[str]) -> str:
-    numbered = "\n\n".join(f"[{i}]\n{p}" for i, p in enumerate(passages, 1))
-    return f"Question: {question}\n\nAnswer: {answer}\n\nPassages:\n\n{numbered}"
+def _numbered(passages: List[str]) -> str:
+    return "\n\n".join(f"[{i}]\n{p}" for i, p in enumerate(passages, 1))
+
+
+def evidence_prompt(question: str, passages: List[str], conversation_history: Optional[str] = None) -> str:
+    history = f"Previous conversation:\n{conversation_history}\n\n" if conversation_history else ""
+    return f"{history}Question: {question}\n\nPassages:\n\n{_numbered(passages)}"
+
+
+def answer_prompt(question: str, passages: List[str]) -> str:
+    return f"Question: {question}\n\nPassages:\n\n{_numbered(passages)}"
+
+
+def _answer_system(conversation_history: Optional[str]) -> str:
+    if conversation_history:
+        return f"{ANSWER_SYSTEM_PROMPT}\n\nPrevious conversation:\n{conversation_history}"
+    return ANSWER_SYSTEM_PROMPT
 
 
 def parse_verification(text: str, n_passages: int) -> Optional[Dict[str, Any]]:
@@ -116,10 +141,14 @@ Provide only the direct answer to what was asked.
         conversation_history: Optional[str] = None,
         tools: Optional[List] = None,
         tool_manager=None,
+        retrieve_only: bool = False,
     ) -> str:
         """
         Generate AI response with optional tool usage and conversation context.
         Supports up to 2 sequential rounds of tool calling.
+        retrieve_only: stop after the tool rounds, without the final answer call (the
+        answer is written by answer_from_passages after the evidence check); a text reply
+        the model gives instead of a tool call is still returned.
 
         Args:
             query: The user's question or request
@@ -176,6 +205,9 @@ Provide only the direct answer to what was asked.
                 # No tool use, return direct response
                 return self._extract_text(response)
 
+        if retrieve_only:
+            return ""
+
         # After max rounds, make a final call that may not use tools. The tools
         # list is still sent (with tool_choice "none"): earlier thinking blocks
         # in the conversation are bound to the tools they were created with, and
@@ -194,18 +226,29 @@ Provide only the direct answer to what was asked.
         final_response = self.client.messages.create(**final_params)
         return self._extract_text(final_response)
 
-    def verify(self, question: str, answer: str, passages: List[str]) -> Optional[Dict[str, Any]]:
-        """Check the answer against the passages (see parse_verification); None if it failed"""
+    def check_evidence(self, question: str, passages: List[str],
+                       conversation_history: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """Do the passages answer the question (see parse_verification); None if the check failed"""
         try:
             response = self.client.messages.create(
                 **{**self.base_params, "max_tokens": VERIFY_MAX_TOKENS},
-                system=VERIFY_SYSTEM_PROMPT,
-                messages=[{"role": "user", "content": verification_prompt(question, answer, passages)}],
+                system=EVIDENCE_SYSTEM_PROMPT,
+                messages=[{"role": "user", "content": evidence_prompt(question, passages, conversation_history)}],
             )
             return parse_verification(self._extract_text(response), len(passages))
         except Exception as e:
-            logger.warning("Answer verification failed: %r", e)
+            logger.warning("Evidence check failed: %r", e)
             return None
+
+    def answer_from_passages(self, question: str, passages: List[str],
+                             conversation_history: Optional[str] = None) -> str:
+        """Write the answer from the checked passages only, without tools"""
+        response = self.client.messages.create(
+            **self.base_params,
+            system=_answer_system(conversation_history),
+            messages=[{"role": "user", "content": answer_prompt(question, passages)}],
+        )
+        return self._extract_text(response)
 
     @staticmethod
     def _extract_text(response) -> str:
@@ -302,8 +345,9 @@ class LocalAIGenerator:
         conversation_history: Optional[str] = None,
         tools: Optional[List] = None,
         tool_manager=None,
+        retrieve_only: bool = False,
     ) -> str:
-        """Generate a response, calling tools for up to 2 rounds (see AIGenerator)"""
+        """Generate a response, calling tools for up to 2 rounds (see AIGenerator, also for retrieve_only)"""
         system_content = (
             f"{AIGenerator.SYSTEM_PROMPT}\n\nPrevious conversation:\n{conversation_history}"
             if conversation_history
@@ -335,6 +379,9 @@ class LocalAIGenerator:
             else:
                 return self._extract_text(message)
 
+        if retrieve_only:
+            return ""
+
         # Final answer without further tool use (see AIGenerator)
         final_params = {
             **self.base_params,
@@ -362,20 +409,33 @@ class LocalAIGenerator:
             for tool in tools
         ]
 
-    def verify(self, question: str, answer: str, passages: List[str]) -> Optional[Dict[str, Any]]:
-        """Check the answer against the passages (see parse_verification); None if it failed"""
+    def check_evidence(self, question: str, passages: List[str],
+                       conversation_history: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """Do the passages answer the question (see parse_verification); None if the check failed"""
         try:
             message = self.client.chat.completions.create(
                 **{**self.base_params, "max_tokens": VERIFY_MAX_TOKENS},
                 messages=[
-                    {"role": "system", "content": VERIFY_SYSTEM_PROMPT},
-                    {"role": "user", "content": verification_prompt(question, answer, passages)},
+                    {"role": "system", "content": EVIDENCE_SYSTEM_PROMPT},
+                    {"role": "user", "content": evidence_prompt(question, passages, conversation_history)},
                 ],
             ).choices[0].message
             return parse_verification(message.content or "", len(passages))
         except Exception as e:
-            logger.warning("Answer verification failed: %r", e)
+            logger.warning("Evidence check failed: %r", e)
             return None
+
+    def answer_from_passages(self, question: str, passages: List[str],
+                             conversation_history: Optional[str] = None) -> str:
+        """Write the answer from the checked passages only, without tools"""
+        message = self.client.chat.completions.create(
+            **self.base_params,
+            messages=[
+                {"role": "system", "content": _answer_system(conversation_history)},
+                {"role": "user", "content": answer_prompt(question, passages)},
+            ],
+        ).choices[0].message
+        return self._extract_text(message)
 
     @staticmethod
     def _extract_text(message) -> str:
