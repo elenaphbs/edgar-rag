@@ -4,15 +4,16 @@ services:
   vllm:
     image: vllm/vllm-openai:latest
     command:
-      - "Qwen/Qwen3-8B"
-      - "--served-model-name=qwen3-8b"
+      # Mixture of experts: 30B parameters, ~3B active per token, 4-bit AWQ (18.1 GB), so it
+      # fits the L4's 23 GB and decodes faster than Qwen3-8B in bf16. The 2507 Instruct
+      # model has no thinking mode. Previous model: "Qwen/Qwen3-8B" with
+      # --reasoning-parser=qwen3 and --default-chat-template-kwargs={"enable_thinking": false}
+      - "cyankiwi/Qwen3-30B-A3B-Instruct-2507-AWQ-4bit"
+      - "--served-model-name=qwen3-30b-a3b"
       - "--max-model-len=16384"
       - "--gpu-memory-utilization=0.92"
       - "--enable-auto-tool-choice"
       - "--tool-call-parser=hermes"
-      - "--reasoning-parser=qwen3"
-      # Thinking off: same accuracy as thinking on in evals/RESULTS.md, ~4x faster
-      - '--default-chat-template-kwargs={"enable_thinking": false}'
     ipc: host
     volumes:
       - hf_cache:/root/.cache/huggingface
@@ -35,7 +36,7 @@ services:
     environment:
       LLM_PROVIDER: local
       LOCAL_LLM_BASE_URL: http://vllm:8000/v1
-      LOCAL_LLM_MODEL: qwen3-8b
+      LOCAL_LLM_MODEL: qwen3-30b-a3b
     depends_on:
       vllm:
         condition: service_healthy
