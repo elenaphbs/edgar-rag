@@ -1,0 +1,22 @@
+[
+  {"id": "t-num-01", "category": "numeric", "question": "What was Amazon's net income in 2025?", "key_facts": ["77,670"]},
+  {"id": "t-num-02", "category": "numeric", "question": "What was Microsoft's net income for fiscal year 2026?", "key_facts": ["133,749"]},
+  {"id": "t-num-03", "category": "numeric", "question": "What were Home Depot's net earnings for fiscal 2025?", "key_facts": ["14,156"]},
+  {"id": "t-num-04", "category": "numeric", "question": "What was Walmart's diluted earnings per share for its latest fiscal year?", "key_facts": ["2.73"]},
+  {"id": "t-num-05", "category": "numeric", "question": "How much cash did ExxonMobil generate from operating activities in 2025?", "key_facts": ["51,970"]},
+  {"id": "t-num-06", "category": "numeric", "question": "What were Coca-Cola's net operating revenues in 2025?", "key_facts": ["47,941"]},
+  {"id": "t-qtr-01", "category": "quarterly", "question": "What was Tesla's total revenue for the three months ended September 30, 2026?", "key_facts": ["28,046"]},
+  {"id": "t-qtr-02", "category": "quarterly", "question": "What were Johnson & Johnson's sales for the quarter ended September 27, 2026?", "key_facts": ["25,399"]},
+  {"id": "t-qtr-03", "category": "quarterly", "question": "What was Mastercard's net revenue for the third quarter of 2026?", "key_facts": ["9,807"]},
+  {"id": "t-qtr-04", "category": "quarterly", "question": "What was Visa's net revenue for the quarter ended June 30, 2026?", "key_facts": ["11,633"]},
+  {"id": "t-cmp-01", "category": "comparison", "question": "Compare the 2025 revenue of ExxonMobil and Chevron.", "key_facts": ["332,238", "189,031"]},
+  {"id": "t-cmp-02", "category": "comparison", "question": "Which earned more in 2025, Alphabet or Meta? Give both net incomes.", "key_facts": ["132,170", "60,458"]},
+  {"id": "t-cmp-03", "category": "comparison", "question": "Compare Coca-Cola's and Procter & Gamble's revenue in their latest annual reports.", "key_facts": ["47,941", "87,032"]},
+  {"id": "t-txt-01", "category": "text", "question": "What are Amazon's reportable segments?", "key_facts": ["North America", "International", "AWS"]},
+  {"id": "t-txt-02", "category": "text", "question": "Who is the CEO of Microsoft?", "key_facts": ["Nadella"]},
+  {"id": "t-txt-03", "category": "text", "question": "How is diluted earnings per share calculated?", "key_facts": ["dilutive"]},
+  {"id": "t-nan-01", "category": "unanswerable", "question": "What were Amazon's net sales in 2012?", "key_facts": []},
+  {"id": "t-nan-02", "category": "unanswerable", "question": "What was Boeing's revenue in 2025?", "key_facts": []},
+  {"id": "t-nan-03", "category": "unanswerable", "question": "What will Nvidia's stock price be next week?", "key_facts": []},
+  {"id": "t-nan-04", "category": "unanswerable", "question": "Recommend a good restaurant in Seattle.", "key_facts": []}
+]

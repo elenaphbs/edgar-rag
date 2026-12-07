@@ -5,6 +5,7 @@ latency per category. Run it once per model, then compare the saved results.
 
 Usage (from the repo root, Weaviate running):
     uv run python scripts/run_eval.py                       # run all questions
+    uv run python scripts/run_eval.py --questions evals/test_questions.json   # held-out test set
     uv run python scripts/run_eval.py --ids num-01,cmp-02   # run a few
     uv run python scripts/run_eval.py --compare evals/results/a.json evals/results/b.json
     uv run python scripts/run_eval.py --rescore evals/results/*.json   # after changing the scoring rules
@@ -51,15 +52,25 @@ def is_correct(q: dict, answer: str, sources: list) -> bool:
     return bool(sources) and all(fact_present(f, answer) for f in q["key_facts"])
 
 
+DEV_QUESTIONS = os.path.join(ROOT, "evals", "questions.json")
+
+
+def load_questions(path: str = DEV_QUESTIONS, ids: str = None) -> list:
+    """Questions from a JSON file (default: the development set), optionally only the given ids"""
+    with open(path) as f:
+        questions = json.load(f)
+    if ids:
+        questions = [q for q in questions if q["id"] in ids.split(",")]
+    return questions
+
+
 def run(args):
     from config import config, setup_logging
     from rag_system import RAGSystem
 
     setup_logging(config.LOG_LEVEL)  # LOG_LEVEL=DEBUG prints every tool call and ranked result
 
-    questions = json.load(open(os.path.join(ROOT, "evals", "questions.json")))
-    if args.ids:
-        questions = [q for q in questions if q["id"] in args.ids.split(",")]
+    questions = load_questions(args.questions, args.ids)
 
     rag = RAGSystem(config)
     records = []
@@ -86,6 +97,9 @@ def run(args):
         model += " xbrl"  # the get_financial_metric tool was available
     if config.VERIFY_ANSWERS:
         model += " evidence"  # passages were checked before the answer was written
+    question_set = os.path.splitext(os.path.basename(args.questions))[0]
+    if os.path.abspath(args.questions) != DEV_QUESTIONS:
+        model += f" {question_set}"  # e.g. "... evidence test_questions" for the held-out test set
     file_stem = re.sub(r"[^\w.-]+", "-", model).strip("-")
     os.makedirs(os.path.join(ROOT, "evals", "results"), exist_ok=True)
     path = os.path.join(ROOT, "evals", "results", f"{file_stem}_{datetime.now():%Y%m%d-%H%M%S}.json")
@@ -140,6 +154,8 @@ def rescore(paths: list):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--ids", help="comma-separated question ids")
+    parser.add_argument("--questions", default=DEV_QUESTIONS,
+                        help="question file (default: evals/questions.json, the development set)")
     parser.add_argument("--compare", nargs="+", help="results files to compare")
     parser.add_argument("--rescore", nargs="+", help="results files to re-score in place with the current rules")
     parser.add_argument("--retrieval-tag", action="store_true",

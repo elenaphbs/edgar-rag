@@ -69,3 +69,37 @@ class TestCitationRequired:
                   "- The information provided does not specify who the CEO was in the year prior to 2026 (i.e., 2025), "
                   "so the CEO for last year cannot be determined from these filings.")
         assert is_correct(UNANSWERABLE, answer, ["Apple Inc. 10-K (2026-09-26), Item 16 (table)"])
+
+
+class TestLoadQuestions:
+    """--questions selects the question file (development set or held-out test set)"""
+
+    def test_reads_the_given_file(self, tmp_path):
+        from run_eval import load_questions
+
+        path = tmp_path / "test_questions.json"
+        path.write_text('[{"id": "t-1", "category": "numeric", "question": "Q?", "key_facts": ["1"]}]')
+        assert [q["id"] for q in load_questions(str(path))] == ["t-1"]
+
+    def test_filters_by_ids(self, tmp_path):
+        from run_eval import load_questions
+
+        path = tmp_path / "q.json"
+        path.write_text('[{"id": "a"}, {"id": "b"}, {"id": "c"}]')
+        assert [q["id"] for q in load_questions(str(path), "a,c")] == ["a", "c"]
+
+    def test_default_is_the_development_set(self):
+        from run_eval import load_questions
+
+        assert len(load_questions()) == 30
+
+
+class TestHeldOutTestSet:
+    def test_ids_are_unique_and_disjoint_from_the_development_set(self):
+        from run_eval import load_questions, ROOT
+
+        test = load_questions(os.path.join(ROOT, "evals", "test_questions.json"))
+        dev_questions = {q["question"] for q in load_questions()}
+        assert len({q["id"] for q in test}) == len(test)
+        assert not dev_questions & {q["question"] for q in test}
+        assert all(q["key_facts"] or q["category"] == "unanswerable" for q in test)

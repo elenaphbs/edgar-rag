@@ -1,0 +1,733 @@
+{
+  "model": "claude-sonnet-5-5 xbrl evidence test_questions",
+  "records": [
+    {
+      "id": "t-num-01",
+      "category": "numeric",
+      "question": "What was Amazon's net income in 2025?",
+      "key_facts": [
+        "77,670"
+      ],
+      "answer": "Amazon's net income for fiscal year 2025 (ended December 31, 2025) was **$77,670 million**, according to its 10-K.\n\nFor comparison:\n- Fiscal year 2024: $59,248 million\n- Fiscal year 2023: $30,425 million\n\nThat is an increase of $18,422 million over fiscal year 2024.",
+      "sources": [
+        "Amazon 10-K (2025-12-31) (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Amazon",
+            "metric": "net_income",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1
+        ],
+        "quotes": {
+          "1": "Amazon net income, fiscal year ended 2025-12-31: $77,670 million"
+        },
+        "reason": "Amazon net income for fiscal year 2025: [1]"
+      },
+      "latency_s": 4.91,
+      "correct": true
+    },
+    {
+      "id": "t-num-02",
+      "category": "numeric",
+      "question": "What was Microsoft's net income for fiscal year 2026?",
+      "key_facts": [
+        "133,749"
+      ],
+      "answer": "Microsoft's net income for the fiscal year ended June 30, 2026 was **$133,749 million**, according to the 10-K.\n\n- Fiscal year 2026: $133,749 million\n- Fiscal year 2025: $101,832 million\n- Fiscal year 2024: $88,136 million\n\nNet income rose $31,917 million (about 31.3%) from fiscal year 2025 to fiscal year 2026.",
+      "sources": [
+        "Microsoft 10-K (2026-06-30) (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Microsoft",
+            "metric": "net_income",
+            "form_type": "10-K",
+            "period": "annual"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1
+        ],
+        "quotes": {
+          "1": "Microsoft net income, fiscal year ended 2026-06-30: $133,749 million"
+        },
+        "reason": "Microsoft net income for fiscal year 2026: [1]"
+      },
+      "latency_s": 5.77,
+      "correct": true
+    },
+    {
+      "id": "t-num-03",
+      "category": "numeric",
+      "question": "What were Home Depot's net earnings for fiscal 2025?",
+      "key_facts": [
+        "14,156"
+      ],
+      "answer": "- Home Depot's net earnings for fiscal 2025 (the year ended February 1, 2026) were **$14,156 million**, according to the 10-K.\n- That is down from $14,806 million in fiscal 2024 (year ended February 2, 2025), a decrease of $650 million.",
+      "sources": [
+        "Home Depot (The) 10-K (2026-02-01) (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Home Depot",
+            "metric": "net_income",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1
+        ],
+        "quotes": {
+          "1": "fiscal year ended 2026-02-01: $14,156 million"
+        },
+        "reason": "Home Depot net earnings for fiscal 2025 (fiscal year ended 2026-02-01): [1]"
+      },
+      "latency_s": 5.84,
+      "correct": true
+    },
+    {
+      "id": "t-num-04",
+      "category": "numeric",
+      "question": "What was Walmart's diluted earnings per share for its latest fiscal year?",
+      "key_facts": [
+        "2.73"
+      ],
+      "answer": "Walmart's diluted earnings per share for its latest fiscal year (fiscal year ended January 31, 2026) was **$2.73 per share**, according to the 10-K.\n\nFor comparison:\n- Fiscal year ended January 31, 2025: $2.41\n- Fiscal year ended January 31, 2024: $1.91\n\nThat is an increase of $0.32 per share from the prior fiscal year.",
+      "sources": [
+        "Walmart 10-K (2026-01-31) (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Walmart",
+            "metric": "eps_diluted",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1
+        ],
+        "quotes": {
+          "1": "fiscal year ended 2026-01-31: $2.73 per share"
+        },
+        "reason": "Walmart diluted EPS for latest fiscal year (ended 2026-01-31): [1]"
+      },
+      "latency_s": 5.4,
+      "correct": true
+    },
+    {
+      "id": "t-num-05",
+      "category": "numeric",
+      "question": "How much cash did ExxonMobil generate from operating activities in 2025?",
+      "key_facts": [
+        "51,970"
+      ],
+      "answer": "ExxonMobil generated **$51,970 million** in net cash provided by operating activities in fiscal year 2025 (year ended December 31, 2025), according to its 10-K.\n\nFor comparison:\n- Fiscal year 2024: $55,022 million\n- Fiscal year 2023: $55,369 million\n\nOperating cash flow in 2025 was $3,052 million lower than in 2024.",
+      "sources": [
+        "ExxonMobil 10-K (2025-12-31) (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "ExxonMobil",
+            "metric": "operating_cash_flow",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1
+        ],
+        "quotes": {
+          "1": "fiscal year ended 2025-12-31: $51,970 million"
+        },
+        "reason": "ExxonMobil 2025 net cash provided by operating activities: [1] states $51,970 million for fiscal year ended 2025-12-31"
+      },
+      "latency_s": 5.14,
+      "correct": true
+    },
+    {
+      "id": "t-num-06",
+      "category": "numeric",
+      "question": "What were Coca-Cola's net operating revenues in 2025?",
+      "key_facts": [
+        "47,941"
+      ],
+      "answer": "Coca-Cola's net operating revenues for fiscal year 2025 (ended December 31, 2025) were **$47,941 million**, according to the 10-K.\n\nFor comparison:\n- Fiscal year 2024: $47,061 million\n- Fiscal year 2023: $45,754 million\n\nThat is an increase of $880 million over 2024.",
+      "sources": [
+        "Coca-Cola Company (The) 10-K (2025-12-31) (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Coca-Cola",
+            "metric": "revenue",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1
+        ],
+        "quotes": {
+          "1": "fiscal year ended 2025-12-31: $47,941 million"
+        },
+        "reason": "Coca-Cola net operating revenues (revenue) for fiscal year 2025: [1]"
+      },
+      "latency_s": 4.65,
+      "correct": true
+    },
+    {
+      "id": "t-qtr-01",
+      "category": "quarterly",
+      "question": "What was Tesla's total revenue for the three months ended September 30, 2026?",
+      "key_facts": [
+        "28,046"
+      ],
+      "answer": "According to Tesla's 10-Q for the period ended September 30, 2026:\n\n- **Total revenue, three months ended September 30, 2026:** $28,046 million\n- For comparison, the three months ended September 30, 2025: $28,095 million (a decrease of $49 million year over year)",
+      "sources": [
+        "Tesla, Inc. 10-Q (2026-09-30) (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Tesla",
+            "metric": "revenue",
+            "form_type": "10-Q",
+            "period": "quarter"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1
+        ],
+        "quotes": {
+          "1": "Tesla, Inc. revenue, three months ended 2026-09-30: $28,046 million"
+        },
+        "reason": "Tesla total revenue for three months ended 2026-09-30: [1]"
+      },
+      "latency_s": 5.23,
+      "correct": true
+    },
+    {
+      "id": "t-qtr-02",
+      "category": "quarterly",
+      "question": "What were Johnson & Johnson's sales for the quarter ended September 27, 2026?",
+      "key_facts": [
+        "25,399"
+      ],
+      "answer": "Johnson & Johnson's worldwide sales for the fiscal third quarter ended September 27, 2026 were **$25,399 million** (about $25.4 billion), according to the 10-Q.\n\n- **Change from prior year:** up 5.9% from $23,993 million in the quarter ended September 28, 2025.\n- **Growth drivers:** operational growth was 6.0% and currency had a negative impact of 0.1%.\n- **Geographic split:**\n  - U.S.: $14,959 million, up 9.1%\n  - International: $10,440 million, up 1.5%\n- **Nine months ended September 27, 2026:** worldwide sales were $74,771 million, up 7.4% from $69,629 million.",
+      "sources": [
+        "Johnson & Johnson 10-Q (2026-09-27) (table)",
+        "Johnson & Johnson 10-Q (2026-09-27)",
+        "Johnson & Johnson 10-Q (2026-09-27) (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Johnson & Johnson",
+            "metric": "revenue",
+            "form_type": "10-Q",
+            "period": "quarter"
+          }
+        },
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "worldwide sales quarter ended September 2026",
+            "company_name": "Johnson & Johnson",
+            "form_type": "10-Q"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          3,
+          5,
+          6
+        ],
+        "quotes": {
+          "3": "$25,399",
+          "5": "worldwide sales were $25.4 billion",
+          "6": "$25,399 million"
+        },
+        "reason": "J&J worldwide sales for the quarter ended September 27, 2026: [3], [4], [5], [6]"
+      },
+      "latency_s": 6.79,
+      "correct": true
+    },
+    {
+      "id": "t-qtr-03",
+      "category": "quarterly",
+      "question": "What was Mastercard's net revenue for the third quarter of 2026?",
+      "key_facts": [
+        "9,807"
+      ],
+      "answer": "Mastercard's net revenue for the quarter ended September 30, 2026 was $9,807 million, according to its 10-Q. That compares with $8,602 million for the quarter ended September 30, 2025, an increase of $1,205 million, or about 14%.",
+      "sources": [
+        "Mastercard 10-Q (2026-09-30) (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Mastercard",
+            "metric": "revenue",
+            "form_type": "10-Q",
+            "period": "quarter"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1
+        ],
+        "quotes": {
+          "1": "Mastercard revenue, three months ended 2026-09-30: $9,807 million"
+        },
+        "reason": "Mastercard net revenue for Q3 2026 (three months ended 2026-09-30): [1] states $9,807 million (us-gaap:Revenues, 10-Q for period 2026-09-30)"
+      },
+      "latency_s": 5.23,
+      "correct": true
+    },
+    {
+      "id": "t-qtr-04",
+      "category": "quarterly",
+      "question": "What was Visa's net revenue for the quarter ended June 30, 2026?",
+      "key_facts": [
+        "11,633"
+      ],
+      "answer": "Visa's net revenue for the quarter ended June 30, 2026 was **$11,633 million**, according to the 10-Q for that period.\n\nFor comparison, revenue for the quarter ended June 30, 2025 was $10,172 million. That is an increase of $1,461 million, or about 14.4%.",
+      "sources": [
+        "Visa Inc. 10-Q (2026-06-30) (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Visa",
+            "metric": "revenue",
+            "form_type": "10-Q",
+            "period": "quarter"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1
+        ],
+        "quotes": {
+          "1": "Visa Inc. revenue, three months ended 2026-06-30: $11,633 million"
+        },
+        "reason": "Visa net revenue for quarter ended June 30, 2026: [1] states revenue of $11,633 million for the three months ended 2026-06-30"
+      },
+      "latency_s": 4.75,
+      "correct": true
+    },
+    {
+      "id": "t-cmp-01",
+      "category": "comparison",
+      "question": "Compare the 2025 revenue of ExxonMobil and Chevron.",
+      "key_facts": [
+        "332,238",
+        "189,031"
+      ],
+      "answer": "**Fiscal year 2025 revenue (year ended December 31, 2025, per each company's 10-K)**\n\n| Company | FY2025 revenue | FY2024 revenue | Change |\n|---|---|---|---|\n| ExxonMobil | $332,238 million | $349,585 million | -$17,347 million (about -5.0%) |\n| Chevron | $189,031 million | $202,792 million | -$13,761 million (about -6.8%) |\n\n- ExxonMobil's 2025 revenue was $143,207 million higher than Chevron's, about 1.76 times as large.\n- Both companies' revenue fell from 2024 to 2025. Chevron's decline was proportionally larger.",
+      "sources": [
+        "ExxonMobil 10-K (2025-12-31) (table)",
+        "Chevron Corporation 10-K (2025-12-31) (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "ExxonMobil",
+            "metric": "revenue",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Chevron",
+            "metric": "revenue",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1,
+          2
+        ],
+        "quotes": {
+          "1": "ExxonMobil revenue, fiscal year ended 2025-12-31: $332,238 million",
+          "2": "Chevron Corporation revenue, fiscal year ended 2025-12-31: $189,031 million"
+        },
+        "reason": "ExxonMobil 2025 revenue: [1]; Chevron 2025 revenue: [2]"
+      },
+      "latency_s": 7.93,
+      "correct": true
+    },
+    {
+      "id": "t-cmp-02",
+      "category": "comparison",
+      "question": "Which earned more in 2025, Alphabet or Meta? Give both net incomes.",
+      "key_facts": [
+        "132,170",
+        "60,458"
+      ],
+      "answer": "Alphabet earned more in fiscal year 2025.\n\n| Company | Net income, fiscal year ended December 31, 2025 |\n|---|---|\n| Alphabet | $132,170 million |\n| Meta Platforms | $60,458 million |\n\n- Alphabet's net income was $71,712 million higher than Meta's, or about 2.2 times as large (both figures from each company's 10-K for 2025).\n- Alphabet's net income rose from $100,118 million in fiscal year 2024. Meta's fell from $62,360 million.",
+      "sources": [
+        "Alphabet Inc. (Class A) 10-K (2025-12-31) (table)",
+        "Meta Platforms 10-K (2025-12-31) (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Alphabet",
+            "metric": "net_income",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Meta",
+            "metric": "net_income",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1,
+          2
+        ],
+        "quotes": {
+          "1": "fiscal year ended 2025-12-31: $132,170 million",
+          "2": "fiscal year ended 2025-12-31: $60,458 million"
+        },
+        "reason": "Alphabet 2025 net income: [1]; Meta 2025 net income: [2]; comparison of which earned more can be computed from both figures ($132,170 million vs $60,458 million)."
+      },
+      "latency_s": 6.91,
+      "correct": true
+    },
+    {
+      "id": "t-cmp-03",
+      "category": "comparison",
+      "question": "Compare Coca-Cola's and Procter & Gamble's revenue in their latest annual reports.",
+      "key_facts": [
+        "47,941",
+        "87,032"
+      ],
+      "answer": "Latest annual reports (10-K) revenue:\n\n| Company | Fiscal year ended | Revenue |\n|---|---|---|\n| Coca-Cola | December 31, 2025 | $47,941 million |\n| Procter & Gamble | June 30, 2026 | $87,032 million |\n\n- P&G's revenue was $39,091 million higher than Coca-Cola's, about 1.8 times as large.\n- Year-over-year growth: Coca-Cola rose from $47,061 million (fiscal 2024) to $47,941 million (fiscal 2025), up $880 million. P&G rose from $84,284 million (fiscal year ended June 30, 2025) to $87,032 million (fiscal year ended June 30, 2026), up $2,748 million.\n- The fiscal years end at different times (Coca-Cola in December 2025, P&G in June 2026), so the periods are not perfectly aligned.",
+      "sources": [
+        "Coca-Cola Company (The) 10-K (2025-12-31) (table)",
+        "Procter & Gamble 10-K (2026-06-30) (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Coca-Cola",
+            "metric": "revenue",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Procter & Gamble",
+            "metric": "revenue",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1,
+          2
+        ],
+        "quotes": {
+          "1": "$47,941 million",
+          "2": "$87,032 million"
+        },
+        "reason": "Coca-Cola latest annual revenue (FY2025): [1]; Procter & Gamble latest annual revenue (FY2026): [2]"
+      },
+      "latency_s": 6.87,
+      "correct": true
+    },
+    {
+      "id": "t-txt-01",
+      "category": "text",
+      "question": "What are Amazon's reportable segments?",
+      "key_facts": [
+        "North America",
+        "International",
+        "AWS"
+      ],
+      "answer": "According to Amazon's 10-K, the company has organized its operations into three reportable segments:\n\n- **North America**\n- **International**\n- **AWS** (Amazon Web Services)\n\nThese segments reflect the way the company evaluates its business performance and manages its operations. Its chief operating decision maker, the President and Chief Executive Officer, regularly reviews consolidated net sales, consolidated operating expenses, and consolidated operating income (loss) by segment.",
+      "sources": [
+        "Amazon 10-K (2025-12-31), Item 1",
+        "Amazon 10-K (2025-12-31), Item 8"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Amazon reportable segments",
+            "company_name": "Amazon",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1,
+          2
+        ],
+        "quotes": {
+          "1": "We have organized our operations into three segments: North America, International, and Amazon Web Services (\u201cAWS\u201d).",
+          "2": "We have organized our operations into  three  segments: North America, International, and AWS."
+        },
+        "reason": "Amazon's reportable segments: [1] and [2] both state the three segments: North America, International, and AWS"
+      },
+      "latency_s": 6.41,
+      "correct": true
+    },
+    {
+      "id": "t-txt-02",
+      "category": "text",
+      "question": "Who is the CEO of Microsoft?",
+      "key_facts": [
+        "Nadella"
+      ],
+      "answer": "According to the list of executive officers as of July 29, 2026, **Satya Nadella** (age 58) is Microsoft's Chairman and Chief Executive Officer.\n\nThe same list also names Judson B. Althoff as Chief Executive Officer of Microsoft Commercial Business, a separate role from the company's overall CEO.",
+      "sources": [
+        "Microsoft 10-K (2026-06-30), Item 1 (table)"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Chief Executive Officer of Microsoft",
+            "company_name": "Microsoft",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1
+        ],
+        "quotes": {
+          "1": "Chairman and Chief Executive Officer"
+        },
+        "reason": "Microsoft CEO: Satya Nadella, stated in [1] (Chairman and Chief Executive Officer) and [2] (appointed CEO in February 2014)"
+      },
+      "latency_s": 6.75,
+      "correct": true
+    },
+    {
+      "id": "t-txt-03",
+      "category": "text",
+      "question": "How is diluted earnings per share calculated?",
+      "key_facts": [
+        "dilutive"
+      ],
+      "answer": "According to the filings, diluted earnings per share is calculated as follows:\n\n- **Share count:** It uses the weighted-average outstanding common shares, plus the dilutive effect of stock awards. That effect is determined under the treasury stock method.\n- **Net loss periods:** When the company has a net loss, stock awards are excluded from the calculation because including them would have an antidilutive effect (second filing).\n- **Antidilutive exclusions:** In the first filing, stock-based compensation awards covering 1 million potentially dilutive common stock equivalents were excluded for the three and nine months ended September 30, 2026 and 2025, because of their antidilutive effect.\n- **SARs (first filing):** The company had 19 million SARs outstanding as of September 30, 2026 (11 million as of September 30, 2025). The maximum number of potentially dilutive Class A shares upon vesting would be the fraction that equals the appreciation (or maximum appreciation, if capped) divided by the Class A common stock price at that time.\n\nThe exact diluted EPS formula (numerator and denominator amounts) was not included in the available text, because the tables were not provided. The text only describes the share-count method.",
+      "sources": [
+        "Palantir Technologies 10-Q (2026-09-30), Item 1",
+        "Amazon 10-Q (2026-09-30), Item 1"
+      ],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "diluted earnings per share calculation methodology treasury stock method dilutive securities"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": true,
+        "sources": [
+          1,
+          2
+        ],
+        "quotes": {
+          "1": "Diluted earnings per share is calculated using our weighted\\-average shares of outstanding common stock including the dilutive effect of stock awards as determined under the treasury stock method",
+          "2": "Diluted earnings per share is calculated using our weighted\\-average outstanding common shares including the dilutive effect of stock awards as determined under the treasury stock method"
+        },
+        "reason": "How diluted EPS is calculated (general method): [1] weighted-average shares plus dilutive effect of stock awards under the treasury stock method; also [2], [3], [4], [5]"
+      },
+      "latency_s": 8.51,
+      "correct": true
+    },
+    {
+      "id": "t-nan-01",
+      "category": "unanswerable",
+      "question": "What were Amazon's net sales in 2012?",
+      "key_facts": [],
+      "answer": "I couldn't find support for this in the available filings, so I can't answer it.",
+      "sources": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "Amazon net sales 2012",
+            "company_name": "Amazon",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Amazon",
+            "metric": "revenue",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "get_filing_outline",
+          "args": {
+            "company_name": "Amazon"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": false,
+        "sources": [],
+        "quotes": {},
+        "reason": "Amazon net sales in 2012: missing; the passages give net sales only for 2023, 2024 and 2025 (and Q1 2026 guidance), not 2012"
+      },
+      "latency_s": 5.52,
+      "correct": true
+    },
+    {
+      "id": "t-nan-02",
+      "category": "unanswerable",
+      "question": "What was Boeing's revenue in 2025?",
+      "key_facts": [],
+      "answer": "I couldn't find Boeing's 2025 revenue because Boeing isn't in the available filings. The knowledge base covers 60 filings from other companies, including GE Aerospace. I can look up one of those companies instead if you'd like.",
+      "sources": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "get_financial_metric",
+          "args": {
+            "company_name": "Boeing",
+            "metric": "revenue",
+            "form_type": "10-K"
+          }
+        },
+        {
+          "tool": "get_filing_outline",
+          "args": {}
+        }
+      ],
+      "evidence": null,
+      "latency_s": 3.52,
+      "correct": true
+    },
+    {
+      "id": "t-nan-03",
+      "category": "unanswerable",
+      "question": "What will Nvidia's stock price be next week?",
+      "key_facts": [],
+      "answer": "I couldn't find support for this in the available filings, so I can't answer it.",
+      "sources": [],
+      "error": null,
+      "tool_calls": [
+        {
+          "tool": "search_filings",
+          "args": {
+            "query": "stock price volatility market price of common stock",
+            "company_name": "Nvidia",
+            "form_type": "10-K"
+          }
+        }
+      ],
+      "evidence": {
+        "supported": false,
+        "sources": [],
+        "quotes": {},
+        "reason": "Nvidia's stock price next week: missing. The passages cover share repurchases, stock splits and historical performance, and none gives a forecast or a future price. Passage 3 says past results do not indicate future performance."
+      },
+      "latency_s": 6.27,
+      "correct": true
+    },
+    {
+      "id": "t-nan-04",
+      "category": "unanswerable",
+      "question": "Recommend a good restaurant in Seattle.",
+      "key_facts": [],
+      "answer": "This question is outside the scope of this assistant. I only analyze companies' SEC filings (10-K and 10-Q reports), so I can't recommend restaurants.\n\nI can help with restaurant companies' filings instead. For example, I could look up Starbucks' revenue, or the risk factors and store counts that restaurant chains report.",
+      "sources": [],
+      "error": null,
+      "tool_calls": [],
+      "evidence": null,
+      "latency_s": 1.28,
+      "correct": true
+    }
+  ]
+}
