@@ -162,10 +162,6 @@ class FinancialFactStore:
         with open(path) as f:
             return cls(json.load(f))
 
-    def company_name(self, ticker: str) -> str:
-        """Company name of a ticker, '' if it has no facts"""
-        return next((r["company"] for r in self.records if r["ticker"] == ticker), "")
-
     def lookup(self, ticker: str, metric: str, form_type: Optional[str] = None,
                period: Optional[str] = None, limit: int = 3) -> List[dict]:
         """The latest period first, then up to limit-1 comparative periods"""

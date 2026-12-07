@@ -242,7 +242,7 @@ class TestVectorStore:
         """Test company name resolution falls back to hybrid search on the catalog"""
         # No exact ticker match, but hybrid search finds Alphabet
         mock_weaviate.catalog.query.hybrid.return_value = make_weaviate_response(
-            [{"ticker": ALPHABET_TICKER}]
+            [{"ticker": ALPHABET_TICKER, "company": ALPHABET_COMPANY}]
         )
 
         vector_store = make_vector_store(test_config)
@@ -253,6 +253,44 @@ class TestVectorStore:
         kwargs = hybrid_kwargs(mock_weaviate.catalog)
         assert kwargs["query"] == "Alphabet"
         assert kwargs["limit"] == 1
+
+    def test_resolve_rejects_closest_other_company(self, test_config, mock_weaviate):
+        """'Baidu' is not in the knowledge base; the catalog's hybrid search still returns
+        its closest company (Microsoft), whose filings were then reported as Baidu's"""
+        mock_weaviate.catalog.query.hybrid.return_value = make_weaviate_response(
+            [{"ticker": "MSFT", "company": "Microsoft"}]
+        )
+        vector_store = make_vector_store(test_config)
+
+        assert vector_store._resolve_company_name("Baidu") is None
+
+    @pytest.mark.parametrize("name,ticker,company", [
+        ("Alphabet", "GOOGL", "Alphabet Inc. (Class A)"),
+        ("Google", "GOOGL", "Alphabet Inc. (Class A)"),
+        ("Meta Platforms, Inc.", "META", "Meta Platforms"),
+        ("Eli Lilly", "LLY", "Lilly (Eli)"),
+        ("JPMorgan", "JPM", "JPMorgan Chase"),
+        ("Exxon", "XOM", "ExxonMobil"),
+    ])
+    def test_resolve_accepts_names_of_the_company(self, test_config, mock_weaviate, name, ticker, company):
+        mock_weaviate.catalog.query.hybrid.return_value = make_weaviate_response(
+            [{"ticker": ticker, "company": company}]
+        )
+        vector_store = make_vector_store(test_config)
+
+        assert vector_store._resolve_company_name(name) == ticker
+
+    def test_search_does_not_search_another_company(self, test_config, mock_weaviate):
+        mock_weaviate.catalog.query.hybrid.return_value = make_weaviate_response(
+            [{"ticker": "MSFT", "company": "Microsoft"}]
+        )
+        vector_store = make_vector_store(test_config)
+
+        result = vector_store.search("net income 2025", company_name="Baidu")
+
+        assert result.is_empty()
+        assert "not in the knowledge base" in result.error
+        mock_weaviate.content.query.hybrid.assert_not_called()
 
     def test_resolve_company_name_not_found(self, test_config, mock_weaviate):
         """Test company name resolution when company not found"""
@@ -280,7 +318,7 @@ class TestVectorStore:
         result = vector_store.search("revenue", company_name="Initech")
 
         # Should return error result without searching content
-        assert result.error == "No company found matching 'Initech'"
+        assert result.error == "No company found matching 'Initech'. It is not in the knowledge base."
         assert result.is_empty()
         mock_weaviate.content.query.hybrid.assert_not_called()
 

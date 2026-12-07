@@ -29,7 +29,7 @@ REFUSAL_PHRASES = ["not found", "not available", "no information", "does not con
                    "don't report", "do not report", "doesn't report", "does not report",
                    "don't include", "do not include", "doesn't include", "does not include",
                    "not provided", "aren't in", "isn't in", "weren't in", "wasn't in",
-                   "not mentioned", "did not find", "not explicitly stated", "not stated",
+                   "not mentioned", "not explicitly mentioned", "did not find", "not explicitly stated", "not stated",
                    "don't say", "do not say", "doesn't say", "does not say",
                    "do not provide", "does not provide", "doesn't provide"]
 

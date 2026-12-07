@@ -1,11 +1,10 @@
 import logging
-import re
 from abc import ABC, abstractmethod
 from typing import Any, Dict, Optional, Protocol
 
 from citation import cite
 from financial_facts import METRICS, FinancialFactStore, format_fact
-from vector_store import SearchResults, VectorStore
+from vector_store import SearchResults, VectorStore, not_found_message
 
 logger = logging.getLogger(__name__)
 
@@ -198,7 +197,7 @@ class FilingOutlineTool(Tool):
         # Resolve company name using vector store's existing method
         ticker = self.store._resolve_company_name(company_name)
         if not ticker:
-            return f"No company found matching '{company_name}'"
+            return not_found_message(company_name)
 
         try:
             filings = [
@@ -222,9 +221,6 @@ class FilingOutlineTool(Tool):
 
         except Exception as e:
             return f"Error retrieving filing outline: {str(e)}"
-
-
-GENERIC_WORDS = {"inc", "corp", "corporation", "company", "the", "group", "holdings", "and", "co"}
 
 
 class FinancialMetricTool(Tool):
@@ -277,8 +273,8 @@ class FinancialMetricTool(Tool):
         if metric not in METRICS:
             return f"Unknown metric '{metric}'. Use search_filings for this figure."
         ticker = self.store._resolve_company_name(company_name)
-        if not ticker or not self._names_match(company_name, ticker):
-            return f"No company found matching '{company_name}'. Use search_filings instead."
+        if not ticker:
+            return not_found_message(company_name)
         facts = self.facts.lookup(ticker, metric, form_type=form_type, period=period)
         if not facts:
             return (f"No XBRL value for {metric} of {company_name}"
@@ -292,17 +288,6 @@ class FinancialMetricTool(Tool):
         lines.append("Only these periods are available. If the question asks for another period, "
                      "answer that it was not found in the filings.")
         return "\n".join(lines)
-
-    def _names_match(self, company_name: str, ticker: str) -> bool:
-        """The catalog search behind _resolve_company_name always returns the closest company,
-        even for one not in the knowledge base ('Netflix' -> Coca-Cola). Accept the ticker
-        itself or a word of the name that appears in the resolved company's name."""
-        if company_name.strip().upper() == ticker:
-            return True
-        resolved = self.facts.company_name(ticker).lower()
-        words = [w for w in re.findall(r"[a-z]+", company_name.lower()) if len(w) >= 3 and w not in GENERIC_WORDS]
-        long_ticker = ticker.lower() if len(ticker) >= 4 else None  # 'google' for GOOGL
-        return any(w in resolved or (long_ticker and w.startswith(long_ticker)) for w in words)
 
 
 class ToolManager:

@@ -73,26 +73,12 @@ class TestExecute:
     def test_unknown_company(self, tool):
         assert "No company found matching 'Acme'" in tool.execute(company_name="Acme", metric="revenue")
 
-    def test_fuzzy_resolution_to_another_company_is_rejected(self, store, tool):
-        """'Netflix' is not in the knowledge base; hybrid search over the catalog still
-        returns the closest company, whose figure the LLM then reported as Netflix's"""
-        store._resolve_company_name.side_effect = lambda name: "META"
+    def test_company_not_in_the_knowledge_base(self, store, tool):
+        """The store's resolution rejects 'Netflix' (its closest catalog match is another company)"""
+        store._resolve_company_name.side_effect = lambda name: None
         out = tool.execute(company_name="Netflix", metric="revenue")
-        assert "No company found matching 'Netflix'" in out
+        assert "No company found matching 'Netflix'. It is not in the knowledge base." == out
         assert tool.last_sources == []
-
-    @pytest.mark.parametrize("name", ["Meta", "META", "meta platforms", "Meta Platforms, Inc."])
-    def test_names_of_the_company_are_accepted(self, tool, name):
-        assert "$64,601 million" in tool.execute(company_name=name, metric="revenue", form_type="10-Q")
-
-    def test_word_starting_with_a_long_ticker_is_accepted(self):
-        """'Google' for GOOGL (Alphabet Inc.)"""
-        vector_store = Mock()
-        vector_store._resolve_company_name.return_value = "GOOGL"
-        r = record()
-        r.update(ticker="GOOGL", company="Alphabet Inc. (Class A)")
-        tool = FinancialMetricTool(vector_store, FinancialFactStore([r]))
-        assert "$64,601 million" in tool.execute(company_name="Google", metric="revenue", form_type="10-Q")
 
     def test_no_fact_points_to_search(self, tool):
         out = tool.execute(company_name="Meta", metric="net_income", form_type="10-Q")

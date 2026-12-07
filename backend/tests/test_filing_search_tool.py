@@ -145,7 +145,7 @@ class TestFilingSearchTool:
         """Test that the vector store's 'no company' error is passed through"""
         # Setup
         mock_vector_store.search.return_value = SearchResults.empty(
-            "No company found matching 'Initech'"
+            "No company found matching 'Initech'. It is not in the knowledge base."
         )
         tool = FilingSearchTool(mock_vector_store)
 
@@ -153,7 +153,7 @@ class TestFilingSearchTool:
         result = tool.execute("revenue", company_name="Initech")
 
         # Assert
-        assert result == "No company found matching 'Initech'"
+        assert result == "No company found matching 'Initech'. It is not in the knowledge base."
         assert tool.last_sources == []
 
     def test_execute_max_results_zero_issue(self, mock_vector_store):
@@ -467,7 +467,7 @@ class TestFilingOutlineTool:
         mock_vector_store._resolve_company_name.return_value = None
         tool = FilingOutlineTool(mock_vector_store)
 
-        assert tool.execute("Initech") == "No company found matching 'Initech'"
+        assert tool.execute("Initech") == "No company found matching 'Initech'. It is not in the knowledge base."
 
     def test_execute_no_filings_for_company(self, mock_vector_store):
         """Test outline when the resolved ticker has no filings in the catalog"""

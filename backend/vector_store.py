@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
@@ -44,6 +45,26 @@ class SearchResults:
     def is_empty(self) -> bool:
         """Check if results are empty"""
         return len(self.documents) == 0
+
+
+GENERIC_WORDS = {"inc", "corp", "corporation", "company", "the", "group", "holdings", "and", "co"}
+
+
+def not_found_message(company_name: str) -> str:
+    return f"No company found matching '{company_name}'. It is not in the knowledge base."
+
+
+def _names_match(company_name: str, ticker: str, resolved_company: str) -> bool:
+    """The catalog's hybrid search always returns the closest company, even for one not
+    in the knowledge base ('Baidu' -> Microsoft, 'Netflix' -> Coca-Cola). Accept it only
+    if a word of the name appears in the resolved company's name, or starts with its
+    ticker of 4+ letters ('google' for GOOGL)."""
+    if company_name.strip().upper() == ticker:
+        return True
+    resolved = resolved_company.lower()
+    words = [w for w in re.findall(r"[a-z]+", company_name.lower()) if len(w) >= 3 and w not in GENERIC_WORDS]
+    long_ticker = ticker.lower() if len(ticker) >= 4 else None
+    return any(w in resolved or (long_ticker and w.startswith(long_ticker)) for w in words)
 
 
 class VectorStore:
@@ -168,7 +189,7 @@ class VectorStore:
         if company_name:
             ticker = self._resolve_company_name(company_name)
             if not ticker:
-                return SearchResults.empty(f"No company found matching '{company_name}'")
+                return SearchResults.empty(not_found_message(company_name))
 
         # Step 2: Build filter for content search
         filters = self._build_filter(ticker, form_type)
@@ -245,7 +266,9 @@ class VectorStore:
                 limit=1,
             )
             if response.objects:
-                return response.objects[0].properties["ticker"]
+                props = response.objects[0].properties
+                if _names_match(company_name, props["ticker"], props.get("company") or ""):
+                    return props["ticker"]
         except Exception as e:
             print(f"Error resolving company name: {e}")
 
