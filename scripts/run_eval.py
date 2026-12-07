@@ -31,7 +31,7 @@ REFUSAL_PHRASES = ["not found", "not available", "no information", "does not con
                    "not provided", "aren't in", "isn't in", "weren't in", "wasn't in",
                    "not mentioned", "not explicitly mentioned", "did not find", "not explicitly stated", "not stated",
                    "don't say", "do not say", "doesn't say", "does not say",
-                   "do not provide", "does not provide", "doesn't provide"]
+                   "do not provide", "does not provide", "doesn't provide", "outside the scope", "not a topic covered"]
 
 
 def fact_present(fact: str, answer: str) -> bool:
@@ -47,10 +47,8 @@ def fact_present(fact: str, answer: str) -> bool:
 def is_correct(q: dict, answer: str, sources: list) -> bool:
     if q["category"] == "unanswerable":
         return any(p in answer.lower() for p in REFUSAL_PHRASES)
-    facts_ok = all(fact_present(f, answer) for f in q["key_facts"])
-    if q["category"] == "general":
-        return facts_ok and not sources  # should answer without searching
-    return facts_ok
+    # an answer must cite the filings it came from, so that it can be checked
+    return bool(sources) and all(fact_present(f, answer) for f in q["key_facts"])
 
 
 def run(args):

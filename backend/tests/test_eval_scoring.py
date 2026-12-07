@@ -43,3 +43,22 @@ class TestRefusal:
 
     def test_invented_number_is_not_a_refusal(self):
         assert not is_correct(UNANSWERABLE, "Apple's total net sales in fiscal 2015 were $391,035 million.", [])
+
+
+class TestCitationRequired:
+    """Every answer must be checkable: a correct figure without a source is not accepted"""
+
+    TEXT = {"category": "text", "key_facts": ["Ternus"]}
+
+    def test_answer_without_sources_is_wrong(self):
+        assert not is_correct(self.TEXT, "Apple's CEO is John Ternus.", [])
+
+    def test_answer_with_sources_is_right(self):
+        assert is_correct(self.TEXT, "Apple's CEO is John Ternus.", ["Apple 10-K (2026-09-26), Signatures"])
+
+    def test_refusal_needs_no_source(self):
+        assert is_correct(UNANSWERABLE, "Tencent is not in the available filings.", [])
+
+    def test_not_a_topic_covered_refusal(self):
+        answer = "The weather in Boston today is not a topic covered in companies' SEC filings."
+        assert is_correct(UNANSWERABLE, answer, [])

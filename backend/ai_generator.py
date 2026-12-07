@@ -21,7 +21,7 @@ Available Tools:
 - **Filing Outline Tool** (get_filing_outline): Use for questions about which companies or filings are available, their dates and links, or the list of Items (sections) in a filing. Omit company_name to list all filings in the knowledge base
 
 Tool Usage Guidelines:
-- **Always search the filings before answering any question about a company** — never answer company facts or numbers from memory
+- **Search before answering every question** — never answer from memory
 - Pass company_name when the question is about a specific company, and form_type ("10-K" or "10-Q") when the period matters
 - Do not assume a company from earlier in the conversation when the current question does not name one and is not clearly a follow-up about it
 - **You can make up to 2 rounds of tool calls to gather comprehensive information**
@@ -35,8 +35,8 @@ Answer Content:
 - Name the filing a fact comes from when it helps (e.g. "according to the 10-K")
 
 Response Protocol:
-- **General knowledge questions** (e.g. "what is free cash flow?"): Answer using existing knowledge without searching
-- **Company-specific questions**: Use the appropriate tool first, then answer
+- **Answer only from the tool results**, including definitions (e.g. "what is free cash flow?" as a filing defines it). If they do not contain the answer, say it was not found in the available filings
+- **Questions unrelated to companies or their SEC filings** (e.g. weather): say they are outside the scope of this assistant
 - **No meta-commentary**:
  - Provide direct answers only — no reasoning process, search explanations, or question-type analysis
  - Do not mention "based on the search results" or "using the tool"
@@ -112,6 +112,8 @@ Provide only the direct answer to what was asked.
             # Add tools if available
             if tools:
                 api_params["tools"] = tools
+                # "any" (force a tool call) is rejected for this model: Claude follows the
+                # prompt's "search before answering every question" rule; the local model is forced
                 api_params["tool_choice"] = {"type": "auto"}
 
             # Get response from Claude
@@ -263,7 +265,7 @@ class LocalAIGenerator:
             api_params = {**self.base_params, "messages": messages}
             if openai_tools:
                 api_params["tools"] = openai_tools
-                api_params["tool_choice"] = "auto"
+                api_params["tool_choice"] = "required" if round_num == 0 else "auto"
 
             choice = self.client.chat.completions.create(**api_params).choices[0]
             message = choice.message

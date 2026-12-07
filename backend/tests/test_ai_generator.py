@@ -88,6 +88,7 @@ class TestAIGenerator:
             # Verify tools were passed to API
             call_args = mock_anthropic_client.messages.create.call_args[1]
             assert "tools" in call_args
+            # Claude Sonnet 5.5 rejects "any" ('not supported for this model'); it follows the prompt's search rule
             assert call_args["tool_choice"] == {"type": "auto"}
             assert call_args["tools"] == tools
 
@@ -283,7 +284,7 @@ class TestAIGenerator:
         assert "Filing Outline Tool" in AIGenerator.SYSTEM_PROMPT
         assert "search_filings" in AIGenerator.SYSTEM_PROMPT
         assert "get_filing_outline" in AIGenerator.SYSTEM_PROMPT
-        assert "never answer company facts or numbers from memory" in AIGenerator.SYSTEM_PROMPT
+        assert "never answer from memory" in AIGenerator.SYSTEM_PROMPT
         assert "You can make up to 2 rounds of tool calls" in AIGenerator.SYSTEM_PROMPT
         assert "Brief, Concise and focused" in AIGenerator.SYSTEM_PROMPT
 
@@ -687,6 +688,26 @@ class TestLocalAIGenerator:
         final = client.chat.completions.create.call_args_list[2].kwargs
         assert final["tool_choice"] == "none"
         assert "answer" in final["messages"][-1]["content"].lower()
+
+    @patch("ai_generator.openai.OpenAI")
+    def test_first_round_must_call_a_tool(self, mock_openai):
+        """Qwen answered 'Who is the CEO of Apple?' from memory (out of date) without searching"""
+        rounds = [
+            _local_message(tool_calls=[_local_tool_call(f"c{i}", "search_filings", '{"query": "q"}')])
+            for i in range(2)
+        ]
+        generator, client = self._generator(mock_openai, rounds + [_local_message("Final.")])
+        tool_manager = Mock()
+        tool_manager.execute_tool.return_value = "results"
+
+        generator.generate_response("q", tools=[ANTHROPIC_TOOL], tool_manager=tool_manager)
+
+        choices = [c.kwargs["tool_choice"] for c in client.chat.completions.create.call_args_list]
+        assert choices == ["required", "auto", "none"]
+
+    def test_prompt_has_no_answer_from_memory_exception(self):
+        assert "without searching" not in AIGenerator.SYSTEM_PROMPT
+        assert "existing knowledge" not in AIGenerator.SYSTEM_PROMPT
 
     @patch("ai_generator.openai.OpenAI")
     def test_conversation_history_in_system_prompt(self, mock_openai):

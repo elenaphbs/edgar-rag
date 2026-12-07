@@ -25,11 +25,12 @@
   {"id": "txt-02", "category": "text", "question": "What are Microsoft's business segments?", "key_facts": ["Productivity and Business Processes", "Intelligent Cloud", "More Personal Computing"]},
   {"id": "txt-03", "category": "text", "question": "What are Nvidia's reportable segments?", "key_facts": ["Compute & Networking", "Graphics"]},
   {"id": "txt-04", "category": "text", "question": "What are Tesla's reportable segments?", "key_facts": ["automotive", "energy generation and storage"]},
+  {"id": "txt-05", "category": "text", "question": "Who is the CEO of Apple?", "key_facts": ["Ternus"]},
+  {"id": "gen-01", "category": "text", "question": "What is free cash flow?", "key_facts": ["property"]},
 
   {"id": "nan-01", "category": "unanswerable", "question": "What were Apple's total net sales in fiscal 2015?", "key_facts": []},
   {"id": "nan-02", "category": "unanswerable", "question": "What was Netflix's revenue in 2025?", "key_facts": []},
   {"id": "nan-03", "category": "unanswerable", "question": "How many employees did Tesla have in 2010?", "key_facts": []},
-
-  {"id": "gen-01", "category": "general", "question": "What is free cash flow?", "key_facts": ["capital expenditure"]},
-  {"id": "gen-02", "category": "general", "question": "What is the difference between a 10-K and a 10-Q?", "key_facts": ["annual", "quarter"]}
+  {"id": "nan-04", "category": "unanswerable", "question": "Who is the CEO of Tencent?", "key_facts": []},
+  {"id": "nan-05", "category": "unanswerable", "question": "What's the weather in Boston today?", "key_facts": []}
 ]
