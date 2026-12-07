@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from ai_generator import (EVIDENCE_SYSTEM_PROMPT, AIGenerator, LocalAIGenerator, answer_prompt, evidence_prompt,
+from ai_generator import (EVIDENCE_SYSTEM_PROMPT, MAX_TOOL_ROUNDS, AIGenerator, LocalAIGenerator, answer_prompt, evidence_prompt,
                           parse_verification)
 
 
@@ -55,10 +55,31 @@ class TestEvidencePrompt:
         assert EVIDENCE_SYSTEM_PROMPT.index('"reason"') < EVIDENCE_SYSTEM_PROMPT.index('"supported"')
 
 
-class TestParseIgnoresReason:
-    def test_reason_is_dropped(self):
+class TestReasonChecksEachItem:
+    """cmp-01 was rejected now and then with both figures quoted: the reason only restated what the
+    question needs ('...requires the most recent fiscal year figures for both companies') in runs
+    judged supported and unsupported alike, so it did not ground the verdict"""
+
+    def test_reason_lists_each_item_with_its_passage_or_missing(self):
+        assert "each thing the question asks for" in EVIDENCE_SYSTEM_PROMPT
+        assert '"missing"' in EVIDENCE_SYSTEM_PROMPT
+
+    def test_verdict_follows_the_list(self):
+        assert "true only if no item is missing" in EVIDENCE_SYSTEM_PROMPT
+
+
+class TestParseKeepsReason:
+    """The reason is kept for the logs and eval results: cmp-01 was rejected now and then with
+    both figures quoted, and the eval record did not say why"""
+
+    def test_reason_is_kept(self):
         text = '{"reason": "both figures are there", "supported": true, "sources": [1], "quotes": {}}'
-        assert parse_verification(text, 1) == {"supported": True, "sources": [1], "quotes": {}}
+        assert parse_verification(text, 1) == {"supported": True, "sources": [1], "quotes": {},
+                                                "reason": "both figures are there"}
+
+    def test_missing_or_non_string_reason_is_left_out(self):
+        assert "reason" not in parse_verification('{"supported": false, "sources": []}', 1)
+        assert "reason" not in parse_verification('{"reason": 3, "supported": false, "sources": []}', 1)
 
 
 class TestAnswerPrompt:
@@ -167,7 +188,7 @@ class TestRetrieveOnly:
     @patch("ai_generator.openai.OpenAI")
     def test_no_final_call_after_the_last_round(self, mock_openai):
         client = mock_openai.return_value
-        client.chat.completions.create.side_effect = [_tool_call_response(), _tool_call_response()]
+        client.chat.completions.create.side_effect = [_tool_call_response()] * MAX_TOOL_ROUNDS
         tool_manager = SimpleNamespace(execute_tool=lambda name, **kw: "result")
         generator = LocalAIGenerator("http://localhost:8001/v1", "qwen3-30b-a3b")
 
@@ -176,7 +197,7 @@ class TestRetrieveOnly:
                                             tool_manager=tool_manager, retrieve_only=True)
 
         assert draft == ""
-        assert client.chat.completions.create.call_count == 2
+        assert client.chat.completions.create.call_count == MAX_TOOL_ROUNDS
 
     @patch("ai_generator.openai.OpenAI")
     def test_text_reply_is_returned_as_draft(self, mock_openai):
@@ -200,4 +221,59 @@ class TestRetrieveOnly:
 
         assert generator.generate_response("q", tools=[{"name": "search_filings"}], tool_manager=tool_manager,
                                            retrieve_only=True) == ""
-        assert client.messages.create.call_count == 2
+        assert client.messages.create.call_count == MAX_TOOL_ROUNDS
+
+
+class TestEvidenceCheckIsDeterministic:
+    """The checker is a judge: at the model's default temperature 0.7 the same passages were
+    judged 'enough' in one run and 'not enough' in the next (cmp-01)"""
+
+    @patch("ai_generator.openai.OpenAI")
+    def test_local_temperature_zero(self, mock_openai):
+        mock_openai.return_value.chat.completions.create.return_value = _openai_response(VERDICT)
+        LocalAIGenerator("http://localhost:8001/v1", "qwen3-30b-a3b").check_evidence("q", ["p"])
+        assert mock_openai.return_value.chat.completions.create.call_args.kwargs["temperature"] == 0
+
+    @patch("ai_generator.anthropic.Anthropic")
+    def test_anthropic_arguments_fit_the_sdk(self, mock_anthropic):
+        """The installed anthropic SDK has no temperature parameter: passing one made every Claude
+        check raise TypeError and fall back to all passages (run 034724)"""
+        import inspect
+
+        import anthropic
+
+        mock_anthropic.return_value.messages.create.return_value = _anthropic_response(VERDICT)
+        AIGenerator("key", "claude-sonnet-5-5").check_evidence("q", ["p"])
+        kwargs = mock_anthropic.return_value.messages.create.call_args.kwargs
+        inspect.signature(anthropic.resources.Messages.create).bind(None, **kwargs)  # raises TypeError
+
+
+class TestThreeToolRounds:
+    """cmp-01: Qwen3-30B spent round 1 on get_filing_outline and round 2 on Visa only, leaving
+    no round for Mastercard; a third round lets it complete a comparison"""
+
+    def test_three_rounds(self):
+        assert MAX_TOOL_ROUNDS == 3
+        assert "up to 3 rounds" in AIGenerator.SYSTEM_PROMPT
+
+    def test_prompt_asks_for_every_company_in_the_same_round(self):
+        assert "in the same round" in AIGenerator.SYSTEM_PROMPT
+
+    def test_prompt_says_the_metric_tool_already_returns_the_latest_period(self):
+        assert "no need to call get_filing_outline first" in AIGenerator.SYSTEM_PROMPT
+
+    @patch("ai_generator.openai.OpenAI")
+    def test_local_third_round_runs_the_tool(self, mock_openai):
+        client = mock_openai.return_value
+        client.chat.completions.create.side_effect = [_tool_call_response()] * 3 + [_openai_response("answer")]
+        calls = []
+        tool_manager = SimpleNamespace(execute_tool=lambda name, **kw: calls.append(name) or "result")
+        generator = LocalAIGenerator("http://localhost:8001/v1", "qwen3-30b-a3b")
+
+        answer = generator.generate_response("q", tools=[{"name": "search_filings", "description": "d",
+                                                          "input_schema": {}}], tool_manager=tool_manager)
+
+        assert len(calls) == 3
+        assert answer == "answer"
+        assert client.chat.completions.create.call_args.kwargs["tool_choice"] == "none"
+

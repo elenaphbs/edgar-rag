@@ -23,6 +23,7 @@ from vector_store import (
     CONTENT_COLLECTION,
     SearchResults,
     VectorStore,
+    is_placeholder_company,
 )
 from weaviate.classes.query import Filter
 from weaviate.util import generate_uuid5
@@ -202,6 +203,19 @@ class TestVectorStore:
         kwargs = hybrid_kwargs(mock_weaviate.content)
         assert kwargs["filters"] == Filter.by_property("form").equal("10-Q")
         mock_weaviate.catalog.query.fetch_objects.assert_not_called()
+
+    @pytest.mark.parametrize("name", ["any", " Any ", "ALL", "all companies", "any company", "n/a", "none", ""])
+    def test_placeholder_company_searches_every_filing(self, test_config, mock_weaviate, name):
+        """gen-01: Qwen passed company_name='any' for 'What is free cash flow?' and got
+        'No company found matching any' instead of passages from all filings"""
+        vector_store = make_vector_store(test_config)
+
+        result = vector_store.search("definition of free cash flow", company_name=name, form_type="10-K")
+
+        assert result.error is None
+        mock_weaviate.catalog.query.fetch_objects.assert_not_called()
+        mock_weaviate.catalog.query.hybrid.assert_not_called()
+        assert hybrid_kwargs(mock_weaviate.content)["filters"] == Filter.by_property("form").equal("10-K")
 
     def test_search_with_both_filters(self, test_config, mock_weaviate):
         """Test search with both company and form type filters"""
@@ -657,3 +671,14 @@ class TestRerank:
 
         cross_encoder.return_value.predict.assert_not_called()
         assert result.is_empty()
+
+
+class TestIsPlaceholderCompany:
+    @pytest.mark.parametrize("name", ["any", "All", " all companies ", "every company", "companies", "general",
+                                      "various", "multiple", "unknown", "N/A", "na", "null", "none", "", "   "])
+    def test_placeholders(self, name):
+        assert is_placeholder_company(name)
+
+    @pytest.mark.parametrize("name", ["Apple", "MSFT", "Visa", "V", "Costco", "Alphabet Inc."])
+    def test_real_companies(self, name):
+        assert not is_placeholder_company(name)

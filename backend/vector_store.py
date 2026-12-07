@@ -49,6 +49,16 @@ class SearchResults:
 
 GENERIC_WORDS = {"inc", "corp", "corporation", "company", "the", "group", "holdings", "and", "co"}
 
+# What a model puts in company_name when the question is not about one company
+# ('What is free cash flow?' -> company_name='any'): search every filing instead
+PLACEHOLDER_COMPANIES = {"any", "all", "none", "n/a", "na", "null", "general", "various", "multiple",
+                         "unknown", "any company", "all companies", "every company", "companies"}
+
+
+def is_placeholder_company(company_name: str) -> bool:
+    """True for an empty or placeholder company name (see PLACEHOLDER_COMPANIES)"""
+    return company_name.strip().lower() in PLACEHOLDER_COMPANIES | {""}
+
 
 def not_found_message(company_name: str) -> str:
     return f"No company found matching '{company_name}'. It is not in the knowledge base."
@@ -186,7 +196,7 @@ class VectorStore:
         """
         # Step 1: Resolve company name if provided
         ticker = None
-        if company_name:
+        if company_name and not is_placeholder_company(company_name):
             ticker = self._resolve_company_name(company_name)
             if not ticker:
                 return SearchResults.empty(not_found_message(company_name))

@@ -11,11 +11,10 @@ logger = logging.getLogger(__name__)
 
 EVIDENCE_SYSTEM_PROMPT = """You check, before any answer is written, whether passages from companies' SEC filings contain the answer to a question.
 Reply with JSON only, no other text:
-{"reason": "one sentence", "supported": true or false, "sources": [passage numbers that contain the answer], "quotes": {"passage number": "exact words"}}
+{"reason": "item: passage; item: passage", "supported": true or false, "sources": [passage numbers that contain the answer], "quotes": {"passage number": "exact words"}}
 
-- reason: first, in one sentence, what the question asks for and whether the passages state it.
-
-- supported: true only if the passages together state everything the question asks for, or numbers it can be computed from (e.g. a difference or a ratio). A question about several companies needs the figures for every company it names. A question about a period (a year, a quarter, "last year") needs facts for that period: a figure or fact for a different period does not answer it. "Latest" means each company's own most recent report, even if the companies' fiscal years end on different dates. A passage about a different company does not count.
+- reason: first, list each thing the question asks for, each followed by the number of the passage that states it, or "missing". For example "Visa latest annual net revenue: [1]; Mastercard latest annual net revenue: [2]", or "Apple CEO in 2025: missing".
+- supported: true only if no item is missing: the passages together state everything the question asks for, or numbers it can be computed from (e.g. a difference or a ratio). A question about several companies needs the figures for every company it names. A question about a period (a year, a quarter, "last year") needs facts for that period: a figure or fact for a different period does not answer it. "Latest" means each company's own most recent report, even if the companies' fiscal years end on different dates. A passage about a different company does not count.
 - sources: the passages that contain the answer, usually one or two; leave out passages that are only related.
 - quotes: for each passage in sources, up to 10 words copied exactly from it that answer the question, from a single line or a single table cell (for example a name or a figure)."""
 
@@ -29,7 +28,14 @@ ANSWER_SYSTEM_PROMPT = """You answer questions about companies' SEC filings (ann
 - Brief and direct: use short bullet points or a small table when comparing numbers"""
 
 
+# Rounds of tool calls before the answer. 3: Qwen3-30B sometimes spends round 1 on
+# get_filing_outline, and a comparison then needs one round per company (cmp-01)
+MAX_TOOL_ROUNDS = 3
+
 VERIFY_MAX_TOKENS = 300  # the verdict is a short JSON; caps the time a looping model can take
+# The local model's check runs at temperature 0 (a judge should not vary between runs; the anthropic
+# SDK has no temperature parameter); the tool rounds and the
+# answer keep the model default (Qwen3-30B-A3B-Instruct-2507: 0.7, as its authors recommend)
 
 
 def _numbered(passages: List[str]) -> str:
@@ -73,7 +79,10 @@ def parse_verification(text: str, n_passages: int) -> Optional[Dict[str, Any]]:
     for key, quote in (data.get("quotes") or {}).items():
         if str(key).isdigit() and int(key) in sources and isinstance(quote, str):
             quotes[int(key)] = quote
-    return {"supported": data["supported"], "sources": sources, "quotes": quotes}
+    verdict: Dict[str, Any] = {"supported": data["supported"], "sources": sources, "quotes": quotes}
+    if isinstance(data.get("reason"), str):
+        verdict["reason"] = data["reason"]  # for the logs and eval results
+    return verdict
 
 class AIGenerator:
     """Handles interactions with Anthropic's Claude API for generating responses"""
@@ -90,8 +99,10 @@ Tool Usage Guidelines:
 - **Search before answering every question** — never answer from memory
 - Pass company_name when the question is about a specific company, and form_type ("10-K" or "10-Q") when the period matters
 - Do not assume a company from earlier in the conversation when the current question does not name one and is not clearly a follow-up about it
-- **You can make up to 2 rounds of tool calls to gather comprehensive information**
-- Use multiple rounds for complex queries, e.g. comparing two companies (one search per company)
+- **You can make up to 3 rounds of tool calls to gather comprehensive information**
+- When comparing companies, call the tool for every company in the same round (several tool calls in one reply), e.g. get_financial_metric for each company
+- get_financial_metric already returns the latest periods: there is no need to call get_filing_outline first to find the latest filing
+- Use further rounds only for what the first results did not cover
 - Synthesize tool results into accurate, fact-based responses
 - If the search results do not contain the answer, say clearly that it was not found in the available filings — do not guess
 
@@ -145,7 +156,7 @@ Provide only the direct answer to what was asked.
     ) -> str:
         """
         Generate AI response with optional tool usage and conversation context.
-        Supports up to 2 sequential rounds of tool calling.
+        Supports up to MAX_TOOL_ROUNDS sequential rounds of tool calling.
         retrieve_only: stop after the tool rounds, without the final answer call (the
         answer is written by answer_from_passages after the evidence check); a text reply
         the model gives instead of a tool call is still returned.
@@ -170,8 +181,8 @@ Provide only the direct answer to what was asked.
         # Start with initial messages
         messages = [{"role": "user", "content": query}]
 
-        # Execute up to 2 rounds of tool calling
-        for round_num in range(2):
+        # Execute up to MAX_TOOL_ROUNDS rounds of tool calling
+        for round_num in range(MAX_TOOL_ROUNDS):
             # Prepare API call parameters
             api_params = {
                 **self.base_params,
@@ -231,7 +242,7 @@ Provide only the direct answer to what was asked.
         """Do the passages answer the question (see parse_verification); None if the check failed"""
         try:
             response = self.client.messages.create(
-                **{**self.base_params, "max_tokens": VERIFY_MAX_TOKENS},
+                **{**self.base_params, "max_tokens": VERIFY_MAX_TOKENS},  # this SDK has no temperature
                 system=EVIDENCE_SYSTEM_PROMPT,
                 messages=[{"role": "user", "content": evidence_prompt(question, passages, conversation_history)}],
             )
@@ -321,7 +332,7 @@ class LocalAIGenerator:
     """
     Same interface as AIGenerator, for a self-hosted model (e.g. Qwen) behind an
     OpenAI-compatible server such as Ollama or vLLM. Uses the same system prompt,
-    tools and up to 2 rounds of tool calling.
+    tools and up to MAX_TOOL_ROUNDS rounds of tool calling.
     """
 
     def __init__(
@@ -347,7 +358,7 @@ class LocalAIGenerator:
         tool_manager=None,
         retrieve_only: bool = False,
     ) -> str:
-        """Generate a response, calling tools for up to 2 rounds (see AIGenerator, also for retrieve_only)"""
+        """Generate a response, calling tools for up to MAX_TOOL_ROUNDS rounds (see AIGenerator, also for retrieve_only)"""
         system_content = (
             f"{AIGenerator.SYSTEM_PROMPT}\n\nPrevious conversation:\n{conversation_history}"
             if conversation_history
@@ -359,7 +370,7 @@ class LocalAIGenerator:
         ]
         openai_tools = self._to_openai_tools(tools) if tools else None
 
-        for round_num in range(2):
+        for round_num in range(MAX_TOOL_ROUNDS):
             api_params = {**self.base_params, "messages": messages}
             if openai_tools:
                 api_params["tools"] = openai_tools
@@ -414,7 +425,7 @@ class LocalAIGenerator:
         """Do the passages answer the question (see parse_verification); None if the check failed"""
         try:
             message = self.client.chat.completions.create(
-                **{**self.base_params, "max_tokens": VERIFY_MAX_TOKENS},
+                **{**self.base_params, "max_tokens": VERIFY_MAX_TOKENS, "temperature": 0},
                 messages=[
                     {"role": "system", "content": EVIDENCE_SYSTEM_PROMPT},
                     {"role": "user", "content": evidence_prompt(question, passages, conversation_history)},

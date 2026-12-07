@@ -449,6 +449,18 @@ class TestFilingOutlineTool:
         assert ALPHABET_URL in result
         assert "Item 1: Business" not in result
 
+    def test_placeholder_company_lists_all_filings(self, mock_vector_store):
+        tool = FilingOutlineTool(mock_vector_store)
+
+        result = tool.execute("all")
+
+        mock_vector_store._resolve_company_name.assert_not_called()
+        assert "filings" in result and "No company found" not in result
+
+    def test_search_tool_says_when_to_omit_the_company(self, mock_vector_store):
+        definition = FilingSearchTool(mock_vector_store).get_tool_definition()
+        assert "Omit" in definition["input_schema"]["properties"]["company_name"]["description"]
+
     def test_execute_outline(self, mock_vector_store):
         """Test outline lists the company's filings and their Items"""
         tool = FilingOutlineTool(mock_vector_store)

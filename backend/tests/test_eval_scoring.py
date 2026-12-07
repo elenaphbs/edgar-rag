@@ -62,3 +62,10 @@ class TestCitationRequired:
     def test_not_a_topic_covered_refusal(self):
         answer = "The weather in Boston today is not a topic covered in companies' SEC filings."
         assert is_correct(UNANSWERABLE, answer, [])
+
+    def test_cannot_be_determined_refusal(self):
+        """nan-06 (run 030617): an honest refusal the scorer missed"""
+        answer = ("- John Ternus was the CEO of Apple as of November 3, 2026, according to the Form 10-K filing.\n"
+                  "- The information provided does not specify who the CEO was in the year prior to 2026 (i.e., 2025), "
+                  "so the CEO for last year cannot be determined from these filings.")
+        assert is_correct(UNANSWERABLE, answer, ["Apple Inc. 10-K (2026-09-26), Item 16 (table)"])

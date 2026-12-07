@@ -4,7 +4,7 @@ from typing import Any, Dict, Optional, Protocol
 
 from citation import cite
 from financial_facts import METRICS, FinancialFactStore, format_fact
-from vector_store import SearchResults, VectorStore, not_found_message
+from vector_store import SearchResults, VectorStore, is_placeholder_company, not_found_message
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +47,7 @@ class FilingSearchTool(Tool):
                     },
                     "company_name": {
                         "type": "string",
-                        "description": "Company name or ticker (e.g. 'Alphabet', 'MSFT', 'Tesla')",
+                        "description": "Company name or ticker (e.g. 'Alphabet', 'MSFT', 'Tesla'). Omit it when the question is not about a specific company, to search all filings",
                     },
                     "form_type": {
                         "type": "string",
@@ -186,7 +186,7 @@ class FilingOutlineTool(Tool):
         """
         # No company: list every filing in the knowledge base (without Items,
         # which would make the list very long)
-        if not company_name:
+        if not company_name or is_placeholder_company(company_name):
             try:
                 filings = self.store.get_all_filings_metadata()
                 if not filings:
@@ -258,7 +258,7 @@ class FinancialMetricTool(Tool):
                 "properties": {
                     "company_name": {
                         "type": "string",
-                        "description": "Company name or ticker (e.g. 'Alphabet', 'MSFT', 'Tesla')",
+                        "description": "Company name or ticker (e.g. 'Alphabet', 'MSFT', 'Tesla'). Omit it when the question is not about a specific company, to search all filings",
                     },
                     "metric": {"type": "string", "enum": list(METRICS)},
                     "form_type": {

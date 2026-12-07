@@ -8,7 +8,7 @@ import pytest
 # Add parent directory to path to import modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from ai_generator import AIGenerator, LocalAIGenerator
+from ai_generator import MAX_TOOL_ROUNDS, AIGenerator, LocalAIGenerator
 
 
 class TestAIGenerator:
@@ -285,7 +285,7 @@ class TestAIGenerator:
         assert "search_filings" in AIGenerator.SYSTEM_PROMPT
         assert "get_filing_outline" in AIGenerator.SYSTEM_PROMPT
         assert "never answer from memory" in AIGenerator.SYSTEM_PROMPT
-        assert "You can make up to 2 rounds of tool calls" in AIGenerator.SYSTEM_PROMPT
+        assert "You can make up to 3 rounds of tool calls" in AIGenerator.SYSTEM_PROMPT
         assert "Brief, Concise and focused" in AIGenerator.SYSTEM_PROMPT
 
     def test_api_parameters_consistency(self, mock_anthropic_client):
@@ -372,8 +372,8 @@ class TestAIGenerator:
             # Should make two API calls (initial + final)
             assert mock_client.messages.create.call_count == 2
 
-    def test_sequential_tool_calling_two_rounds(self, mock_tool_manager):
-        """Test sequential tool calling over 2 rounds"""
+    def test_sequential_tool_calling_max_rounds(self, mock_tool_manager):
+        """Test sequential tool calling over MAX_TOOL_ROUNDS (3) rounds"""
         with patch("ai_generator.anthropic.Anthropic") as mock_anthropic:
             mock_client = Mock()
             mock_anthropic.return_value = mock_client
@@ -396,16 +396,26 @@ class TestAIGenerator:
             round2_response.content[0].id = "tool_2"
             round2_response.content[0].input = {"query": "Item 7 Google Cloud revenue"}
 
-            # Final response after 2 rounds
+            # Final response after the last round
             final_response = Mock()
             final_response.content = [Mock()]
             final_response.content[0].text = (
                 "Based on the filing outline and Item 7 content, here's the answer."
             )
 
+            # Round 3: one more search
+            round3_response = Mock()
+            round3_response.stop_reason = "tool_use"
+            round3_response.content = [Mock()]
+            round3_response.content[0].type = "tool_use"
+            round3_response.content[0].name = "search_filings"
+            round3_response.content[0].id = "tool_3"
+            round3_response.content[0].input = {"query": "Google Cloud operating income"}
+
             mock_client.messages.create.side_effect = [
                 round1_response,
                 round2_response,
+                round3_response,
                 final_response,
             ]
 
@@ -424,8 +434,8 @@ class TestAIGenerator:
                 == "Based on the filing outline and Item 7 content, here's the answer."
             )
 
-            # Verify both tools were executed in sequence
-            assert mock_tool_manager.execute_tool.call_count == 2
+            # Verify the tools were executed in sequence
+            assert mock_tool_manager.execute_tool.call_count == MAX_TOOL_ROUNDS
             mock_tool_manager.execute_tool.assert_any_call(
                 "get_filing_outline", company_name="Alphabet"
             )
@@ -433,12 +443,12 @@ class TestAIGenerator:
                 "search_filings", query="Item 7 Google Cloud revenue"
             )
 
-            # Verify 3 API calls were made (round1 + round2 + final)
-            assert mock_client.messages.create.call_count == 3
+            # One API call per round, plus the final answer
+            assert mock_client.messages.create.call_count == MAX_TOOL_ROUNDS + 1
 
             # The final call keeps the same tools (thinking blocks are bound to
             # them) but forbids further tool use
-            final_args = mock_client.messages.create.call_args_list[2][1]
+            final_args = mock_client.messages.create.call_args_list[MAX_TOOL_ROUNDS][1]
             assert final_args["tools"] == mock_tool_manager.get_tool_definitions()
             assert final_args["tool_choice"] == {"type": "none"}
 
@@ -557,12 +567,12 @@ class TestAIGenerator:
                 in tool_result_message["content"][0]["content"]
             )
 
-    def _two_round_client(self, mock_anthropic, final_content):
-        """Mock client: two rounds of tool use, then a final response with final_content"""
+    def _all_rounds_client(self, mock_anthropic, final_content):
+        """Mock client: MAX_TOOL_ROUNDS rounds of tool use, then a final response with final_content"""
         mock_client = Mock()
         mock_anthropic.return_value = mock_client
         rounds = []
-        for i in range(2):
+        for i in range(MAX_TOOL_ROUNDS):
             block = SimpleNamespace(
                 type="tool_use", name="search_filings", id=f"tool_{i}", input={"query": "q"}
             )
@@ -576,13 +586,13 @@ class TestAIGenerator:
         (without it the model may end its turn with only a thinking block)"""
         with patch("ai_generator.anthropic.Anthropic") as mock_anthropic:
             text = SimpleNamespace(type="text", text="Answer.")
-            mock_client = self._two_round_client(mock_anthropic, [text])
+            mock_client = self._all_rounds_client(mock_anthropic, [text])
 
             AIGenerator("k", "claude-sonnet-5-5").generate_response(
                 "q", tools=mock_tool_manager.get_tool_definitions(), tool_manager=mock_tool_manager
             )
 
-            final_messages = mock_client.messages.create.call_args_list[2][1]["messages"]
+            final_messages = mock_client.messages.create.call_args_list[MAX_TOOL_ROUNDS][1]["messages"]
             assert final_messages[-2]["role"] == "user"  # tool results
             assert final_messages[-1]["role"] == "system"
             assert "answer" in final_messages[-1]["content"].lower()
@@ -591,7 +601,7 @@ class TestAIGenerator:
         """A final response with only a thinking block returns a message instead of raising"""
         with patch("ai_generator.anthropic.Anthropic") as mock_anthropic:
             thinking = SimpleNamespace(type="thinking", thinking="")
-            self._two_round_client(mock_anthropic, [thinking])
+            self._all_rounds_client(mock_anthropic, [thinking])
 
             response = AIGenerator("k", "claude-sonnet-5-5").generate_response(
                 "q", tools=mock_tool_manager.get_tool_definitions(), tool_manager=mock_tool_manager
@@ -672,10 +682,10 @@ class TestLocalAIGenerator:
         }
 
     @patch("ai_generator.openai.OpenAI")
-    def test_two_rounds_then_final_answer_without_tools(self, mock_openai):
+    def test_all_rounds_then_final_answer_without_tools(self, mock_openai):
         rounds = [
             _local_message(tool_calls=[_local_tool_call(f"c{i}", "search_filings", '{"query": "q"}')])
-            for i in range(2)
+            for i in range(MAX_TOOL_ROUNDS)
         ]
         generator, client = self._generator(mock_openai, rounds + [_local_message("Final.")])
         tool_manager = Mock()
@@ -684,8 +694,8 @@ class TestLocalAIGenerator:
         answer = generator.generate_response("q", tools=[ANTHROPIC_TOOL], tool_manager=tool_manager)
 
         assert answer == "Final."
-        assert client.chat.completions.create.call_count == 3
-        final = client.chat.completions.create.call_args_list[2].kwargs
+        assert client.chat.completions.create.call_count == MAX_TOOL_ROUNDS + 1
+        final = client.chat.completions.create.call_args_list[MAX_TOOL_ROUNDS].kwargs
         assert final["tool_choice"] == "none"
         assert "answer" in final["messages"][-1]["content"].lower()
 
@@ -694,7 +704,7 @@ class TestLocalAIGenerator:
         """Qwen answered 'Who is the CEO of Apple?' from memory (out of date) without searching"""
         rounds = [
             _local_message(tool_calls=[_local_tool_call(f"c{i}", "search_filings", '{"query": "q"}')])
-            for i in range(2)
+            for i in range(MAX_TOOL_ROUNDS)
         ]
         generator, client = self._generator(mock_openai, rounds + [_local_message("Final.")])
         tool_manager = Mock()
@@ -703,7 +713,7 @@ class TestLocalAIGenerator:
         generator.generate_response("q", tools=[ANTHROPIC_TOOL], tool_manager=tool_manager)
 
         choices = [c.kwargs["tool_choice"] for c in client.chat.completions.create.call_args_list]
-        assert choices == ["required", "auto", "none"]
+        assert choices == ["required", "auto", "auto", "none"]
 
     def test_prompt_has_no_answer_from_memory_exception(self):
         assert "without searching" not in AIGenerator.SYSTEM_PROMPT
