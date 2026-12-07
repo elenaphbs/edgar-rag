@@ -75,3 +75,19 @@ class TestVerify:
         mock_openai.return_value.chat.completions.create.side_effect = Exception("down")
         generator = LocalAIGenerator("http://localhost:8001/v1", "qwen3-8b")
         assert generator.verify("q", "a", ["p"]) is None
+
+
+class TestVerifyOutputCap:
+    """The verdict is a short JSON; a model that loops must not take a minute (nan-03 took 57 s)"""
+
+    @patch("ai_generator.openai.OpenAI")
+    def test_local_caps_output(self, mock_openai):
+        mock_openai.return_value.chat.completions.create.return_value = _openai_response(VERDICT)
+        LocalAIGenerator("http://localhost:8001/v1", "qwen3-30b-a3b").verify("q", "a", ["p"])
+        assert mock_openai.return_value.chat.completions.create.call_args.kwargs["max_tokens"] <= 400
+
+    @patch("ai_generator.anthropic.Anthropic")
+    def test_anthropic_caps_output(self, mock_anthropic):
+        mock_anthropic.return_value.messages.create.return_value = _anthropic_response(VERDICT)
+        AIGenerator("key", "claude-sonnet-5-5").verify("q", "a", ["p"])
+        assert mock_anthropic.return_value.messages.create.call_args.kwargs["max_tokens"] <= 400

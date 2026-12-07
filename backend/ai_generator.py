@@ -18,6 +18,9 @@ Reply with JSON only, no other text:
 - quotes: for each passage in sources, up to 10 words copied exactly from it that support the answer, from a single line or a single table cell (for example a name or a figure)."""
 
 
+VERIFY_MAX_TOKENS = 300  # the verdict is a short JSON; caps the time a looping model can take
+
+
 def verification_prompt(question: str, answer: str, passages: List[str]) -> str:
     numbered = "\n\n".join(f"[{i}]\n{p}" for i, p in enumerate(passages, 1))
     return f"Question: {question}\n\nAnswer: {answer}\n\nPassages:\n\n{numbered}"
@@ -195,7 +198,7 @@ Provide only the direct answer to what was asked.
         """Check the answer against the passages (see parse_verification); None if it failed"""
         try:
             response = self.client.messages.create(
-                **self.base_params,
+                **{**self.base_params, "max_tokens": VERIFY_MAX_TOKENS},
                 system=VERIFY_SYSTEM_PROMPT,
                 messages=[{"role": "user", "content": verification_prompt(question, answer, passages)}],
             )
@@ -363,7 +366,7 @@ class LocalAIGenerator:
         """Check the answer against the passages (see parse_verification); None if it failed"""
         try:
             message = self.client.chat.completions.create(
-                **self.base_params,
+                **{**self.base_params, "max_tokens": VERIFY_MAX_TOKENS},
                 messages=[
                     {"role": "system", "content": VERIFY_SYSTEM_PROMPT},
                     {"role": "user", "content": verification_prompt(question, answer, passages)},
