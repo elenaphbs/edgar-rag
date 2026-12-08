@@ -20,7 +20,7 @@ Built with a FastAPI backend, a vanilla JavaScript frontend, a tool-calling LLM,
 - Python 3.13 or higher
 - uv (Python package manager)
 - Docker (for Weaviate)
-- [Ollama](https://ollama.com) to run Qwen locally, or an NVIDIA GPU server with vLLM (see [Deploying on GCP](#deploying-on-gcp-with-a-gpu-vllm--qwen3-8b))
+- [Ollama](https://ollama.com) to run Qwen locally, or an NVIDIA GPU server with vLLM (see [Live demo deployment](#live-demo-deployment))
 - Optional: an Anthropic API key, only to run the Claude baseline (see [Comparison baseline: Claude](#comparison-baseline-claude))
 
 ## Installation
@@ -55,7 +55,7 @@ Built with a FastAPI backend, a vanilla JavaScript frontend, a tool-calling LLM,
    LOCAL_LLM_MODEL=qwen3:8b
    # LOCAL_LLM_REASONING_EFFORT=none              # turn off thinking: ~4x faster, more invented numbers
    ```
-   Any OpenAI-compatible server works; on an NVIDIA GPU server, serve the model with vLLM instead (see [Deploying on GCP](#deploying-on-gcp-with-a-gpu-vllm--qwen3-8b)).
+   Any OpenAI-compatible server works; on an NVIDIA GPU server, serve the model with vLLM instead (see [Live demo deployment](#live-demo-deployment)).
 
 5. **Start Weaviate**
    ```bash
@@ -121,44 +121,9 @@ Runs Weaviate and the app; the app is served on port 8000. The image holds the c
 
 The data is kept in Docker volumes, so later starts skip all three steps. Inside Docker the embedding runs on the CPU, so step 3 takes the longest: on a laptop (Apple M3 Pro), the download took 2 minutes and embedding the 17,971 chunks 54 minutes. Inside the container `localhost` is the container itself, so to reach Ollama on the host set `LOCAL_LLM_BASE_URL=http://host.docker.internal:11434/v1` in `.env`.
 
-### Deploying on GCP with a GPU (vLLM + Qwen3-30B-A3B)
+### Live demo deployment
 
-`docker-compose.gpu.yml` adds a vLLM container that serves Qwen3-30B-A3B-Instruct-2507 (mixture of experts, ~3B active parameters per token, 4-bit AWQ) with tool calling, and points the app at it. Everything runs on one VM; no external LLM API is used.
-
-```bash
-# 1. VM with one NVIDIA L4 (24 GB). Needs GPU quota ("GPUs (all regions)" >= 1).
-gcloud compute instances create edgar-rag-vm --zone=us-central1-b \
-  --machine-type=g2-standard-8 --accelerator=type=nvidia-l4,count=1 \
-  --maintenance-policy=TERMINATE --boot-disk-size=150GB --boot-disk-type=pd-ssd \
-  --image-family=common-cu129-ubuntu-2404-nvidia-580 --image-project=deeplearning-platform-release \
-  --tags=edgar-rag
-gcloud compute firewall-rules create allow-edgar-rag-8000 --allow=tcp:8000 --target-tags=edgar-rag
-
-# 2. On the VM: Docker + NVIDIA Container Toolkit
-#    (https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
-
-# 3. On the VM, in the repo:
-echo "LLM_PROVIDER=local" > .env
-docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
-```
-
-The first start downloads the model (~16 GB) and embeds all filings. Embedding runs on the VM's CPU (the GPU is used by vLLM) at about 60 chunks/min, i.e. several hours for the full corpus. To skip it, copy an index built on another machine into the Weaviate volume:
-
-```bash
-# where the index exists (stop Weaviate first so the copy is consistent)
-docker run --rm -v edgar-rag_weaviate_data:/data -v $PWD:/out alpine tar -czf /out/weaviate_data.tgz -C /data .
-# on the VM, with the app and Weaviate stopped
-docker run --rm -v edgar-rag_weaviate_data:/data -v $PWD:/in alpine sh -c "rm -rf /data/* && tar -xzf /in/weaviate_data.tgz -C /data"
-```
-
-Later starts reuse the cached model and the Weaviate volume. The app is then at `http://<VM external IP>:8000`.
-
-Stop the VM when not in use (a stopped VM only pays for its disk and IP):
-
-```bash
-gcloud compute instances stop edgar-rag-vm --zone=us-central1-b
-gcloud compute instances start edgar-rag-vm --zone=us-central1-b   # containers restart automatically
-```
+The live demo runs on a GCP VM with one NVIDIA L4 GPU. `docker-compose.gpu.yml` adds a vLLM container that serves Qwen3-30B-A3B-Instruct-2507 (4-bit AWQ) with tool calling and points the app at it, so no external LLM API is used.
 
 ## Evaluation
 
