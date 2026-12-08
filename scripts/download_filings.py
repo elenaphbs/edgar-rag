@@ -2,12 +2,15 @@
 Download S&P 500 companies' latest 10-K (most recent fiscal year) + latest 10-Q from SEC EDGAR,
 saved as Markdown + metadata JSON, ready for a RAG pipeline.
 
-Setup (macOS):
-    python3 -m venv .venv && source .venv/bin/activate
-    pip install -r requirements.txt
-    export EDGAR_IDENTITY="Elena Wang your_email@example.com"   # SEC requires name + email
-    python download_sp500_filings.py            # top 10 by market cap (default)
-    python download_sp500_filings.py --top 0    # all companies
+Usage:
+    export EDGAR_IDENTITY="Your Name your_email@example.com"   # SEC requires name + email
+    uv run python scripts/download_filings.py --manifest data/manifest.csv   # the 60 filings of the evaluation
+    uv run python scripts/download_filings.py            # top 10 by market cap (default), latest filings
+    uv run python scripts/download_filings.py --top 0    # all companies
+
+The manifest (one row per filing, by accession number) pins the corpus: the other modes take
+each company's latest filings, which change over time. Write it from the downloaded filings
+with --write-manifest.
 
 Output layout:
     data/sec_filings/<TICKER>/<FORM>_<PERIOD>_<ACCESSION>.md
@@ -18,6 +21,7 @@ Re-running skips files that already exist, so you can stop and resume anytime.
 """
 
 import argparse
+import csv
 import json
 import os
 import time
@@ -29,7 +33,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 from tqdm import tqdm
-from edgar import Company, set_identity
+from edgar import Company, get_by_accession_number, set_identity
 
 OUT = Path("data/sec_filings")
 WIKI_URL = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
@@ -116,14 +120,61 @@ def process_company(row: dict, n_10k: int, n_10q: int, since: date):
     return len(filings)
 
 
+MANIFEST_FIELDS = ["ticker", "company", "cik", "sector", "sub_industry", "accession_no"]
+
+
+def write_manifest(path: Path) -> int:
+    """Write one row per downloaded filing (from its metadata JSON) to the manifest CSV"""
+    rows = []
+    for meta_path in sorted(OUT.glob("*/*.json")):
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        rows.append({field: meta[field] for field in MANIFEST_FIELDS})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=MANIFEST_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    return len(rows)
+
+
+def download_manifest(path: Path) -> list:
+    """Download exactly the filings listed in the manifest, by accession number"""
+    with path.open(newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    failures = []
+    for row in tqdm(rows, desc="filings"):
+        # save_filing expects the S&P 500 table's column names
+        info = {"name": row["company"], "cik": row["cik"], "sector": row["sector"],
+                "sub_industry": row["sub_industry"]}
+        try:
+            filing = get_by_accession_number(row["accession_no"])
+            if filing is None:
+                raise ValueError("accession number not found")
+            save_filing(filing, row["ticker"], info)
+        except Exception as e:
+            failures.append({"ticker": row["ticker"], "accession_no": row["accession_no"], "error": repr(e)})
+            tqdm.write(f"[fail] {row['ticker']} {row['accession_no']}: {e}")
+        time.sleep(0.15)  # stay well under SEC's 10 requests/second
+    return failures
+
+
 def main():
+    global OUT
     ap = argparse.ArgumentParser()
     ap.add_argument("--top", type=int, default=10, help="only the N largest companies by market cap (0 = all)")
     ap.add_argument("--limit", type=int, default=None, help="only first N companies (for testing)")
     ap.add_argument("--n-10k", type=int, default=1, help="number of annual reports (1 = latest fiscal year)")
     ap.add_argument("--n-10q", type=int, default=1, help="number of quarterly reports (1 = latest interim, 0 = none)")
     ap.add_argument("--years-back", type=int, default=2, help="ignore filings older than this")
+    ap.add_argument("--manifest", type=Path, help="download exactly the filings listed in this CSV")
+    ap.add_argument("--write-manifest", type=Path, help="write the downloaded filings to this CSV and exit")
+    ap.add_argument("--out", type=Path, default=OUT, help="output folder (default: data/sec_filings)")
     args = ap.parse_args()
+
+    OUT = args.out
+    if args.write_manifest:
+        print(f"Wrote {write_manifest(args.write_manifest)} filings to {args.write_manifest}")
+        return
 
     identity = os.environ.get("EDGAR_IDENTITY")
     if not identity:
@@ -131,6 +182,14 @@ def main():
     set_identity(identity)
 
     OUT.mkdir(parents=True, exist_ok=True)
+    if args.manifest:
+        failures = download_manifest(args.manifest)
+        if failures:
+            pd.DataFrame(failures).to_csv(OUT / "failures.csv", index=False)
+            raise SystemExit(f"{len(failures)} filings failed; see {OUT/'failures.csv'} and re-run to retry.")
+        print("Done.")
+        return
+
     sp = get_sp500()
     sp.to_csv(OUT / "sp500_constituents.csv", index=False)
     if args.top:

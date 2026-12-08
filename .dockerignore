@@ -4,6 +4,7 @@
 **/__pycache__
 .pytest_cache
 data
+!data/manifest.csv
 docs
 *.docx
 *.pdf

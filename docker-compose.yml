@@ -25,7 +25,8 @@ services:
       WEAVIATE_HOST: weaviate
       DATA_PATH: /app/data/sec_filings
     volumes:
-      - ./data:/app/data:ro
+      # Downloaded from SEC EDGAR on the first start (scripts/docker_start.sh)
+      - filings:/app/data
       - ./evals/results:/app/evals/results
       - hf_cache:/root/.cache/huggingface
     depends_on:
@@ -34,4 +35,5 @@ services:
 
 volumes:
   weaviate_data:
+  filings:
   hf_cache:

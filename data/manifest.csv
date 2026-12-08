@@ -1,0 +1,61 @@
+ticker,company,cik,sector,sub_industry,accession_no
+AAPL,Apple Inc.,320193,Information Technology,"Technology Hardware, Storage & Peripherals",0000320193-26-000026
+AAPL,Apple Inc.,320193,Information Technology,"Technology Hardware, Storage & Peripherals",0000320193-26-000020
+ABBV,AbbVie,1551152,Health Care,Biotechnology,0001551152-26-000008
+ABBV,AbbVie,1551152,Health Care,Biotechnology,0001551152-26-000037
+AMD,Advanced Micro Devices,2488,Information Technology,Semiconductors,0000002488-26-000018
+AMD,Advanced Micro Devices,2488,Information Technology,Semiconductors,0000002488-26-000191
+AMZN,Amazon,1018724,Consumer Discretionary,Broadline Retail,0001018724-26-000004
+AMZN,Amazon,1018724,Consumer Discretionary,Broadline Retail,0001018724-26-000040
+AVGO,Broadcom,1730168,Information Technology,Semiconductors,0001730168-25-000121
+AVGO,Broadcom,1730168,Information Technology,Semiconductors,0001730168-26-000080
+BRK-B,Berkshire Hathaway,1067983,Financials,Multi-Sector Holdings,0001193125-26-083899
+BRK-B,Berkshire Hathaway,1067983,Financials,Multi-Sector Holdings,0001193125-26-452412
+COST,Costco,909832,Consumer Staples,Consumer Staples Merchandise Retail,0000909832-26-000093
+COST,Costco,909832,Consumer Staples,Consumer Staples Merchandise Retail,0000909832-26-000051
+CSCO,Cisco,858877,Information Technology,Communications Equipment,0000858877-26-000132
+CSCO,Cisco,858877,Information Technology,Communications Equipment,0000858877-26-000185
+CVX,Chevron Corporation,93410,Energy,Integrated Oil & Gas,0000093410-26-000078
+CVX,Chevron Corporation,93410,Energy,Integrated Oil & Gas,0000093410-26-000200
+GE,GE Aerospace,40545,Industrials,Aerospace & Defense,0000040545-26-000008
+GE,GE Aerospace,40545,Industrials,Aerospace & Defense,0000040545-26-000064
+GOOGL,Alphabet Inc. (Class A),1652044,Communication Services,Interactive Media & Services,0001652044-26-000018
+GOOGL,Alphabet Inc. (Class A),1652044,Communication Services,Interactive Media & Services,0001652044-26-000084
+HD,Home Depot (The),354950,Consumer Discretionary,Home Improvement Retail,0001628280-26-019436
+HD,Home Depot (The),354950,Consumer Discretionary,Home Improvement Retail,0001628280-26-075287
+JNJ,Johnson & Johnson,200406,Health Care,Pharmaceuticals,0000200406-26-000016
+JNJ,Johnson & Johnson,200406,Health Care,Pharmaceuticals,0000200406-26-000197
+JPM,JPMorgan Chase,19617,Financials,Diversified Banks,0001628280-26-008131
+JPM,JPMorgan Chase,19617,Financials,Diversified Banks,0001628280-26-069523
+KO,Coca-Cola Company (The),21344,Consumer Staples,Soft Drinks & Non-alcoholic Beverages,0001628280-26-010047
+KO,Coca-Cola Company (The),21344,Consumer Staples,Soft Drinks & Non-alcoholic Beverages,0001628280-26-067844
+LLY,Lilly (Eli),59478,Health Care,Pharmaceuticals,0000059478-26-000013
+LLY,Lilly (Eli),59478,Health Care,Pharmaceuticals,0000059478-26-000108
+MA,Mastercard,1141391,Financials,Transaction & Payment Processing Services,0001141391-26-000013
+MA,Mastercard,1141391,Financials,Transaction & Payment Processing Services,0001141391-26-000124
+META,Meta Platforms,1326801,Communication Services,Interactive Media & Services,0001628280-26-003942
+META,Meta Platforms,1326801,Communication Services,Interactive Media & Services,0001628280-26-066773
+MRK,Merck & Co.,310158,Health Care,Pharmaceuticals,0000310158-26-000063
+MRK,Merck & Co.,310158,Health Care,Pharmaceuticals,0000310158-26-000248
+MSFT,Microsoft,789019,Information Technology,Systems Software,0001193125-26-323660
+MSFT,Microsoft,789019,Information Technology,Systems Software,0001193125-26-436133
+MU,Micron Technology,723125,Information Technology,Semiconductors,0000723125-26-000023
+MU,Micron Technology,723125,Information Technology,Semiconductors,0000723125-26-000015
+NVDA,Nvidia,1045810,Information Technology,Semiconductors,0001045810-26-000021
+NVDA,Nvidia,1045810,Information Technology,Semiconductors,0001045810-26-000075
+PANW,Palo Alto Networks,1327567,Information Technology,Systems Software,0001327567-26-000023
+PANW,Palo Alto Networks,1327567,Information Technology,Systems Software,0001327567-26-000033
+PG,Procter & Gamble,80424,Consumer Staples,Personal Care Products,0000080424-26-000103
+PG,Procter & Gamble,80424,Consumer Staples,Personal Care Products,0000080424-26-000256
+PLTR,Palantir Technologies,1321655,Information Technology,Application Software,0001321655-26-000011
+PLTR,Palantir Technologies,1321655,Information Technology,Application Software,0001321655-26-000048
+TSLA,"Tesla, Inc.",1318605,Consumer Discretionary,Automobile Manufacturers,0001628280-26-003952
+TSLA,"Tesla, Inc.",1318605,Consumer Discretionary,Automobile Manufacturers,0001628280-26-066775
+UNH,UnitedHealth Group,731766,Health Care,Managed Health Care,0000731766-26-000062
+UNH,UnitedHealth Group,731766,Health Care,Managed Health Care,0000731766-26-000266
+V,Visa Inc.,1403161,Financials,Transaction & Payment Processing Services,0001403161-26-000134
+V,Visa Inc.,1403161,Financials,Transaction & Payment Processing Services,0001403161-26-000104
+WMT,Walmart,104169,Consumer Staples,Consumer Staples Merchandise Retail,0000104169-26-000055
+WMT,Walmart,104169,Consumer Staples,Consumer Staples Merchandise Retail,0000104169-26-000174
+XOM,ExxonMobil,2115436,Energy,Integrated Oil & Gas,0000034088-26-000045
+XOM,ExxonMobil,2115436,Energy,Integrated Oil & Gas,0002115436-26-000020

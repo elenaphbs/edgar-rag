@@ -15,8 +15,10 @@ COPY backend ./backend
 COPY frontend ./frontend
 COPY scripts ./scripts
 COPY evals/questions.json ./evals/questions.json
+# The filings to download on the first start (the data itself is not in the image)
+COPY data/manifest.csv ./manifest.csv
 
-# The app resolves ../frontend and ../data relative to backend/
-WORKDIR /app/backend
+# First start: download the filings and build the financial facts into /app/data (a volume);
+# then the app (run from backend/, it resolves ../frontend and ../data) embeds the filings
 EXPOSE 8000
-CMD ["uv", "run", "--no-sync", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "scripts/docker_start.sh"]

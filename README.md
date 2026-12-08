@@ -4,7 +4,7 @@ A Retrieval-Augmented Generation (RAG) system that answers questions about compa
 
 Built with a FastAPI backend, a vanilla JavaScript frontend, a tool-calling LLM, and Weaviate hybrid search.
 
-**Live demo:** http://34.56.125.30:8000 (Qwen3-8B on a GCP NVIDIA L4) · **Report:** [report/report.pdf](report/report.pdf)
+**Live demo:** http://34.56.125.30:8000 (Qwen3-30B-A3B on a GCP NVIDIA L4)
 
 ## Overview
 
@@ -12,7 +12,7 @@ Built with a FastAPI backend, a vanilla JavaScript frontend, a tool-calling LLM,
 - **Chunking**: filings are split by Item (Item 1 Business, Item 1A Risk Factors, Item 7 MD&A, ...); prose is packed by paragraph, tables are kept as separate chunks together with their title lines (e.g. "Consolidated Statements of Income", "(In millions)")
 - **Embeddings**: `BAAI/bge-base-en-v1.5` (local, sentence-transformers)
 - **Vector database**: Weaviate, hybrid search (vector + BM25 keyword) with company / form filters
-- **LLM**: self-hosted **Qwen3-8B** with tool calling — the model decides when and how to search the filings. Served by vLLM on a GPU in deployment, by Ollama on a Mac for development (both OpenAI-compatible APIs). Claude (Anthropic API) is supported only as a comparison baseline for the evaluation
+- **LLM**: self-hosted **Qwen3-30B-A3B** (Qwen3-8B on a Mac for development) with tool calling — the model decides when and how to search the filings. Served by vLLM on a GPU in deployment, by Ollama on a Mac for development (both OpenAI-compatible APIs). Claude (Anthropic API) is supported only as a comparison baseline for the evaluation
 - **Citations**: sec.gov URL + [Text Fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments) (`#:~:text=start,end`) that highlights the passage
 
 ## Prerequisites
@@ -64,11 +64,12 @@ Built with a FastAPI backend, a vanilla JavaScript frontend, a tool-calling LLM,
 
 ## Data
 
-The repository includes 60 filings (latest 10-K and 10-Q of the 30 largest S&P 500 companies by market cap), 17,971 chunks. To download more:
+The repository includes 60 filings (latest 10-K and 10-Q of the 30 largest S&P 500 companies by market cap), 17,971 chunks. `data/manifest.csv` lists them by SEC accession number, so they can be downloaded again exactly (this is what Docker does on its first start). To download them, or more:
 
 ```bash
 export EDGAR_IDENTITY="Your Name your_email@example.com"   # SEC requires name + email
-uv run python scripts/download_filings.py --top 30         # top 30 by market cap (the included data)
+uv run python scripts/download_filings.py --manifest data/manifest.csv   # exactly the included 60 filings
+uv run python scripts/download_filings.py --top 30         # latest filings of the top 30 by market cap today
 uv run python scripts/download_filings.py --top 100        # top 100
 uv run python scripts/download_filings.py --top 0          # all S&P 500 companies
 ```
@@ -104,17 +105,25 @@ The application will be available at:
 - Web Interface: `http://localhost:8000`
 - API Documentation: `http://localhost:8000/docs`
 
-### Docker
+### Docker (reproduce from scratch)
 
 ```bash
+cp .env.example .env        # set EDGAR_IDENTITY="Your Name your_email@example.com" (SEC requirement)
 docker compose up -d --build
+docker compose logs -f app  # follow the first start
 ```
 
-Runs Weaviate and the app; the app is served on port 8000. The `data/` folder is mounted into the container. Inside the container `localhost` is the container itself, so to reach Ollama on the host set `LOCAL_LLM_BASE_URL=http://host.docker.internal:11434/v1` in `.env`.
+Runs Weaviate and the app; the app is served on port 8000. The image holds the code and its dependencies, not the data. On the first start the container (`scripts/docker_start.sh`):
 
-### Deploying on GCP with a GPU (vLLM + Qwen3-8B)
+1. downloads the 60 filings listed in `data/manifest.csv` from SEC EDGAR,
+2. builds `financial_facts.json` from SEC's XBRL company facts (`scripts/build_facts.py`),
+3. starts the app, which chunks the filings and embeds them into Weaviate.
 
-`docker-compose.gpu.yml` adds a vLLM container that serves `Qwen/Qwen3-8B` (bf16, thinking off) with tool calling, and points the app at it. Everything runs on one VM; no external LLM API is used.
+The data is kept in Docker volumes, so later starts skip all three steps. Inside Docker the embedding runs on the CPU, so step 3 takes the longest. Inside the container `localhost` is the container itself, so to reach Ollama on the host set `LOCAL_LLM_BASE_URL=http://host.docker.internal:11434/v1` in `.env`.
+
+### Deploying on GCP with a GPU (vLLM + Qwen3-30B-A3B)
+
+`docker-compose.gpu.yml` adds a vLLM container that serves Qwen3-30B-A3B-Instruct-2507 (mixture of experts, ~3B active parameters per token, 4-bit AWQ) with tool calling, and points the app at it. Everything runs on one VM; no external LLM API is used.
 
 ```bash
 # 1. VM with one NVIDIA L4 (24 GB). Needs GPU quota ("GPUs (all regions)" >= 1).
@@ -153,22 +162,21 @@ gcloud compute instances start edgar-rag-vm --zone=us-central1-b   # containers 
 
 ## Evaluation
 
-`evals/questions.json` holds 28 questions with known answers (annual and quarterly figures, two-company comparisons, segment names, questions the filings cannot answer, general finance questions). `scripts/run_eval.py` runs them through the full pipeline with the configured LLM and scores the answers:
+`evals/questions.json` holds the 30-question development set and `evals/test_questions.json` a held-out test set of 20 questions, both with known answers (annual and quarterly figures, two-company comparisons, segment names and other text, questions the filings cannot answer). `scripts/run_eval.py` runs them through the full pipeline with the configured LLM and scores the answers:
 
 ```bash
-uv run python scripts/run_eval.py                                  # configured LLM (Qwen, per .env)
-LLM_PROVIDER=anthropic uv run python scripts/run_eval.py           # Claude baseline (needs ANTHROPIC_API_KEY)
-uv run python scripts/run_eval.py --compare evals/results/*.json   # comparison table
+uv run python scripts/run_eval.py                                          # development set, configured LLM (Qwen, per .env)
+uv run python scripts/run_eval.py --questions evals/test_questions.json    # held-out test set
+LLM_PROVIDER=anthropic uv run python scripts/run_eval.py                   # Claude baseline (needs ANTHROPIC_API_KEY)
+uv run python scripts/run_eval.py --compare evals/results/*.json           # comparison table
 ```
 
-Results so far (details and error analysis in [evals/RESULTS.md](evals/RESULTS.md)):
+Final results (per-question answers, sources and latencies in `evals/results/`):
 
-| Model | Accuracy | Avg. latency |
-|---|---|---|
-| **Qwen3-8B bf16, no thinking (vLLM on L4, deployed)** | **22/28 (79%)** | **5.7 s** |
-| Qwen3-8B, thinking (Ollama, M3 Pro) | 21/28 (75%) | 42.9 s |
-| Qwen3-8B, no thinking | 21/28 (75%) | 10.7 s |
-| Claude Sonnet 5.5 (API, baseline) | 27/28 (96%) | 3.6 s |
+| Model | Development set (30) | Test set (20) | Mean latency |
+|---|---|---|---|
+| **Qwen3-30B-A3B (vLLM on L4, deployed), 3 runs** | **30/30 in every run** | **19/20 in every run** | **3.4–3.9 s** |
+| Claude Sonnet 5.5 (API, reference) | 30/30 | 20/20 | 5.7–6.7 s |
 
 ### Comparison baseline: Claude
 
@@ -207,8 +215,9 @@ backend/
   citation.py           Passage-level sec.gov links (Text Fragments)
   tests/
 frontend/               index.html, script.js, style.css
-scripts/                download_filings.py, inspect_chunks.py, run_eval.py
-evals/                  questions.json, results/ (one JSON per run), RESULTS.md
+scripts/                download_filings.py, build_facts.py, docker_start.sh, inspect_chunks.py, run_eval.py
+evals/                  questions.json, test_questions.json, results/ (final runs, one JSON per run)
+data/manifest.csv       The 60 filings of the corpus, by accession number
 data/sec_filings/       Filings (Markdown + metadata JSON)
 ```
 
