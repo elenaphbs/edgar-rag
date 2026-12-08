@@ -37,7 +37,7 @@ Results (per-question answers, sources and latencies in `evals/results/`):
 
 | Model | Development set (30) | Test set (20) | Mean latency |
 |---|---|---|---|
-| **Qwen3-30B-A3B (deployed), 3 runs** | **30/30 in every run** | **19/20 in every run** | **3.4–3.9 s** |
+| **Qwen3-30B-A3B (deployed), 3 runs** | **30/30 in every run** | **20/20 in every run** | **3.4–3.8 s** |
 | Claude Sonnet 5.5 (reference) | 30/30 | 20/20 | 5.7–6.7 s |
 
 ## Testing

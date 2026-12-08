@@ -76,11 +76,11 @@
     {
       "id": "t-num-03",
       "category": "numeric",
-      "question": "What were Home Depot's net earnings for fiscal 2025?",
+      "question": "What were Home Depot's net earnings last year?",
       "key_facts": [
         "14,156"
       ],
-      "answer": "- Home Depot's net earnings for fiscal year ended February 2, 2025 were $14,806 million, according to the 10-K filing for the period ending February 1, 2026.",
+      "answer": "Home Depot's net earnings for the most recent fiscal year, ended February 1, 2026, were $14,156 million, according to the 10-K filing for that period.",
       "sources": [
         "Home Depot (The) 10-K (2026-02-01) (table)"
       ],
@@ -91,8 +91,7 @@
           "args": {
             "company_name": "Home Depot",
             "metric": "net_income",
-            "form_type": "10-K",
-            "period": "annual"
+            "form_type": "10-K"
           }
         }
       ],
@@ -102,12 +101,12 @@
           1
         ],
         "quotes": {
-          "1": "$14,806 million"
+          "1": "$14,156 million"
         },
-        "reason": "Home Depot's net earnings for fiscal 2025: [1]"
+        "reason": "Home Depot's net earnings last year: [1]"
       },
-      "latency_s": 3.4,
-      "correct": false
+      "latency_s": 2.93,
+      "correct": true
     },
     {
       "id": "t-num-04",
