@@ -26,7 +26,7 @@ The first start downloads the model and the filings and builds the search index,
 
 ## Evaluation
 
-30 development questions (`evals/questions.json`) and 20 held-out test questions (`evals/test_questions.json`) with known answers. With the system running:
+30 development questions (`evals/questions.json`) and 20 held-out test questions (`evals/test_questions.json`) with known answers. On the machine running the system (see [Run](#run)):
 
 ```bash
 docker compose exec -w /app app uv run --no-sync python scripts/run_eval.py                                       # development set
@@ -42,10 +42,11 @@ Results (per-question answers, sources and latencies in `evals/results/`):
 
 ## Testing
 
+The unit tests need no GPU, Docker or network. With [uv](https://docs.astral.sh/uv/):
+
 ```bash
-uv run pytest                    # unit tests (no network, no API key needed)
-uv run pytest -m integration     # needs Weaviate running
-uv run pytest -m e2e             # frontend tests (run `uv run playwright install chromium` first)
+uv sync
+uv run pytest
 ```
 
 ## Project Structure

@@ -15,8 +15,7 @@ EdgarRAG: RAG over S&P 500 SEC filings (10-K/10-Q) with sec.gov citations (Text 
 
 
 
-- `uv run pytest`: unit tests, no network or API key.
-- `uv run pytest -m integration`: needs Weaviate running.
+- `uv run pytest`: unit tests (including the mocked integration tests), no network or API key.
 
 ## Code Quality
 
