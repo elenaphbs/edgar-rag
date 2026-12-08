@@ -119,7 +119,7 @@ Runs Weaviate and the app; the app is served on port 8000. The image holds the c
 2. builds `financial_facts.json` from SEC's XBRL company facts (`scripts/build_facts.py`),
 3. starts the app, which chunks the filings and embeds them into Weaviate.
 
-The data is kept in Docker volumes, so later starts skip all three steps. Inside Docker the embedding runs on the CPU, so step 3 takes the longest. Inside the container `localhost` is the container itself, so to reach Ollama on the host set `LOCAL_LLM_BASE_URL=http://host.docker.internal:11434/v1` in `.env`.
+The data is kept in Docker volumes, so later starts skip all three steps. Inside Docker the embedding runs on the CPU, so step 3 takes the longest: on a laptop (Apple M3 Pro), the download took 2 minutes and embedding the 17,971 chunks 54 minutes. Inside the container `localhost` is the container itself, so to reach Ollama on the host set `LOCAL_LLM_BASE_URL=http://host.docker.internal:11434/v1` in `.env`.
 
 ### Deploying on GCP with a GPU (vLLM + Qwen3-30B-A3B)
 
