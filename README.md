@@ -2,165 +2,50 @@
 
 A Retrieval-Augmented Generation (RAG) system that answers questions about companies' SEC filings (annual reports on Form 10-K and quarterly reports on Form 10-Q). Every answer comes with **clickable citations**: each source opens the original filing on sec.gov and the browser scrolls to and highlights the cited passage.
 
-Built with a FastAPI backend, a vanilla JavaScript frontend, a tool-calling LLM, and Weaviate hybrid search.
-
-**Live demo:** http://34.56.125.30:8000 (Qwen3-30B-A3B on a GCP NVIDIA L4)
+**Live demo:** http://34.56.125.30:8000
 
 ## Overview
 
-- **Data**: 10-K and 10-Q filings of S&P 500 companies, downloaded from SEC EDGAR as Markdown + metadata JSON (`data/sec_filings/<TICKER>/`)
-- **Chunking**: filings are split by Item (Item 1 Business, Item 1A Risk Factors, Item 7 MD&A, ...); prose is packed by paragraph, tables are kept as separate chunks together with their title lines (e.g. "Consolidated Statements of Income", "(In millions)")
-- **Embeddings**: `BAAI/bge-base-en-v1.5` (local, sentence-transformers)
-- **Vector database**: Weaviate, hybrid search (vector + BM25 keyword) with company / form filters
-- **LLM**: self-hosted **Qwen3-30B-A3B** (Qwen3-8B on a Mac for development) with tool calling — the model decides when and how to search the filings. Served by vLLM on a GPU in deployment, by Ollama on a Mac for development (both OpenAI-compatible APIs). Claude (Anthropic API) is supported only as a comparison baseline for the evaluation
-- **Citations**: sec.gov URL + [Text Fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments) (`#:~:text=start,end`) that highlights the passage
+- **Data**: latest 10-K and 10-Q of the 30 largest S&P 500 companies (60 filings, 17,971 chunks), from SEC EDGAR
+- **Retrieval**: Weaviate hybrid search (BM25 + `BAAI/bge-base-en-v1.5` embeddings); filings are chunked by section, tables are kept whole
+- **LLM**: self-hosted **Qwen3-30B-A3B** (served by vLLM) with tool calling: the model decides how to search
+- **Citations**: sec.gov links with a [Text Fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments) that highlights the cited passage
+- **Stack**: FastAPI backend, vanilla JavaScript frontend
 
-## Prerequisites
+## Run
 
-- Python 3.13 or higher
-- uv (Python package manager)
-- Docker (for Weaviate)
-- [Ollama](https://ollama.com) to run Qwen locally, or an NVIDIA GPU server with vLLM (see [Live demo deployment](#live-demo-deployment))
-- Optional: an Anthropic API key, only to run the Claude baseline (see [Comparison baseline: Claude](#comparison-baseline-claude))
-
-## Installation
-
-1. **Install uv** (if not already installed)
-   ```bash
-   curl -LsSf https://astral.sh/uv/install.sh | sh
-   ```
-
-2. **Install Python dependencies**
-   ```bash
-   uv sync
-   ```
-   Without uv: `pip install -r requirements.txt`
-
-3. **Run Qwen locally** (on a Mac, Ollama uses the Apple GPU)
-   ```bash
-   brew install ollama && brew services start ollama
-   ollama pull qwen3:8b
-   ```
-
-4. **Set up environment variables**
-
-   Create a `.env` file in the root directory:
-   ```bash
-   cp .env.example .env
-   ```
-   It selects the self-hosted model:
-   ```bash
-   LLM_PROVIDER=local
-   LOCAL_LLM_BASE_URL=http://localhost:11434/v1   # Ollama
-   LOCAL_LLM_MODEL=qwen3:8b
-   # LOCAL_LLM_REASONING_EFFORT=none              # turn off thinking: ~4x faster, more invented numbers
-   ```
-   Any OpenAI-compatible server works; on an NVIDIA GPU server, serve the model with vLLM instead (see [Live demo deployment](#live-demo-deployment)).
-
-5. **Start Weaviate**
-   ```bash
-   docker compose up -d weaviate
-   ```
-
-## Data
-
-The repository includes 60 filings (latest 10-K and 10-Q of the 30 largest S&P 500 companies by market cap), 17,971 chunks. `data/manifest.csv` lists them by SEC accession number, so they can be downloaded again exactly (this is what Docker does on its first start). To download them, or more:
+Needs a Linux machine with an NVIDIA GPU with 24 GB of memory (e.g. an L4), [Docker](https://docs.docker.com/engine/install/) and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). The live demo runs this way on a GCP VM with one L4.
 
 ```bash
-export EDGAR_IDENTITY="Your Name your_email@example.com"   # SEC requires name + email
-uv run python scripts/download_filings.py --manifest data/manifest.csv   # exactly the included 60 filings
-uv run python scripts/download_filings.py --top 30         # latest filings of the top 30 by market cap today
-uv run python scripts/download_filings.py --top 100        # top 100
-uv run python scripts/download_filings.py --top 0          # all S&P 500 companies
-```
-
-New filings are loaded into Weaviate the next time the app starts (filings already loaded are skipped).
-
-Check how the filings are chunked and whether every citation can be found in the filing text:
-
-```bash
-uv run python scripts/inspect_chunks.py
-```
-
-## Running the Application
-
-### Quick Start
-
-Use the provided shell script:
-```bash
-chmod +x run.sh
-./run.sh
-```
-
-### Manual Start
-
-```bash
-cd backend
-uv run uvicorn app:app --reload --port 8000
-```
-
-The first start embeds all filings (several minutes for the 60 included filings); later starts are instant.
-
-The application will be available at:
-- Web Interface: `http://localhost:8000`
-- API Documentation: `http://localhost:8000/docs`
-
-### Docker (reproduce from scratch)
-
-```bash
-cp .env.example .env        # set EDGAR_IDENTITY="Your Name your_email@example.com" (SEC requirement)
 docker compose up -d --build
-docker compose logs -f app  # follow the first start
 ```
 
-Runs Weaviate and the app; the app is served on port 8000. The image holds the code and its dependencies, not the data. On the first start the container (`scripts/docker_start.sh`):
+Then open `http://<machine address>:8000`.
 
-1. downloads the 60 filings listed in `data/manifest.csv` from SEC EDGAR,
-2. builds `financial_facts.json` from SEC's XBRL company facts (`scripts/build_facts.py`),
-3. starts the app, which chunks the filings and embeds them into Weaviate.
-
-The data is kept in Docker volumes, so later starts skip all three steps. Inside Docker the embedding runs on the CPU, so step 3 takes the longest: on a laptop (Apple M3 Pro), the download took 2 minutes and embedding the 17,971 chunks 54 minutes. Inside the container `localhost` is the container itself, so to reach Ollama on the host set `LOCAL_LLM_BASE_URL=http://host.docker.internal:11434/v1` in `.env`.
-
-### Live demo deployment
-
-The live demo runs on a GCP VM with one NVIDIA L4 GPU. `docker-compose.gpu.yml` adds a vLLM container that serves Qwen3-30B-A3B-Instruct-2507 (4-bit AWQ) with tool calling and points the app at it, so no external LLM API is used.
+The first start downloads the model and the filings and builds the search index, which can take an hour or more; `docker compose logs -f app` shows the progress. Later starts take a few minutes (loading the model).
 
 ## Evaluation
 
-`evals/questions.json` holds the 30-question development set and `evals/test_questions.json` a held-out test set of 20 questions, both with known answers (annual and quarterly figures, two-company comparisons, segment names and other text, questions the filings cannot answer). `scripts/run_eval.py` runs them through the full pipeline with the configured LLM and scores the answers:
+30 development questions (`evals/questions.json`) and 20 held-out test questions (`evals/test_questions.json`) with known answers. With the system running:
 
 ```bash
-uv run python scripts/run_eval.py                                          # development set, configured LLM (Qwen, per .env)
-uv run python scripts/run_eval.py --questions evals/test_questions.json    # held-out test set
-LLM_PROVIDER=anthropic uv run python scripts/run_eval.py                   # Claude baseline (needs ANTHROPIC_API_KEY)
-uv run python scripts/run_eval.py --compare evals/results/*.json           # comparison table
+docker compose exec -w /app app uv run --no-sync python scripts/run_eval.py                                       # development set
+docker compose exec -w /app app uv run --no-sync python scripts/run_eval.py --questions evals/test_questions.json  # test set
 ```
 
-Final results (per-question answers, sources and latencies in `evals/results/`):
+Results (per-question answers, sources and latencies in `evals/results/`):
 
 | Model | Development set (30) | Test set (20) | Mean latency |
 |---|---|---|---|
-| **Qwen3-30B-A3B (vLLM on L4, deployed), 3 runs** | **30/30 in every run** | **19/20 in every run** | **3.4–3.9 s** |
-| Claude Sonnet 5.5 (API, reference) | 30/30 | 20/20 | 5.7–6.7 s |
-
-### Comparison baseline: Claude
-
-The deployed app serves Qwen. To compare against a frontier model, the same pipeline (same retrieval and tools) can answer with Claude through the Anthropic API. Set in `.env`:
-
-```bash
-LLM_PROVIDER=anthropic
-ANTHROPIC_API_KEY=your-anthropic-api-key-here
-# ANTHROPIC_MODEL=claude-sonnet-5-5   # default
-```
-
-or override per run as in the commands above.
+| **Qwen3-30B-A3B (deployed), 3 runs** | **30/30 in every run** | **19/20 in every run** | **3.4–3.9 s** |
+| Claude Sonnet 5.5 (reference) | 30/30 | 20/20 | 5.7–6.7 s |
 
 ## Testing
 
 ```bash
 uv run pytest                    # unit tests (no network, no API key needed)
 uv run pytest -m integration     # needs Weaviate running
-uv run pytest -m e2e             # frontend tests with Playwright (run `uv run playwright install chromium` first)
+uv run pytest -m e2e             # frontend tests (run `uv run playwright install chromium` first)
 ```
 
 ## Project Structure
@@ -168,22 +53,21 @@ uv run pytest -m e2e             # frontend tests with Playwright (run `uv run p
 ```
 backend/
   app.py                FastAPI app: /api/query, /api/filings, /api/clear-session; serves frontend/
-  config.py             Settings (LLM provider and models, chunk size, Weaviate, data path)
-  models.py             Filing, Section, FilingChunk
-  document_processor.py SEC Markdown -> Items -> chunks
-  vector_store.py       Weaviate collections FilingCatalog / FilingContent, hybrid search
-  search_tools.py       search_filings and get_filing_outline tools for the LLM
-  ai_generator.py       AIGenerator (Claude) and LocalAIGenerator (Qwen etc. via an OpenAI-compatible API),
-                        both with up to 2 rounds of tool calls
-  session_manager.py    Conversation history
-  rag_system.py         Orchestrator
-  citation.py           Passage-level sec.gov links (Text Fragments)
+  config.py             Settings (LLM, embedding model, Weaviate, data path)
+  document_processor.py Filing Markdown -> sections -> chunks
+  vector_store.py       Weaviate collections and hybrid search
+  search_tools.py       Tools for the LLM: search_filings, get_filing_outline, get_financial_metric
+  financial_facts.py    Standard financial figures from SEC XBRL data
+  ai_generator.py       LLM calls (OpenAI-compatible API for Qwen), up to 3 rounds of tool calls
+  rag_system.py         Orchestrator: retrieval, evidence check, answer
+  citation.py           sec.gov links with Text Fragments
+  models.py, session_manager.py
   tests/
 frontend/               index.html, script.js, style.css
-scripts/                download_filings.py, build_facts.py, docker_start.sh, inspect_chunks.py, run_eval.py
-evals/                  questions.json, test_questions.json, results/ (final runs, one JSON per run)
-data/manifest.csv       The 60 filings of the corpus, by accession number
-data/sec_filings/       Filings (Markdown + metadata JSON)
+scripts/                download_filings.py, build_facts.py, run_eval.py, eval_retrieval.py, inspect_chunks.py,
+                        docker_start.sh (container entry point), format.sh, lint.sh
+evals/                  questions.json, test_questions.json, results/
+data/                   sec_filings/ (the 60 filings), manifest.csv (their SEC IDs), financial_facts.json
 ```
 
 ## Data Source and Credits

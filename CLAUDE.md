@@ -10,8 +10,8 @@ EdgarRAG: RAG over S&P 500 SEC filings (10-K/10-Q) with sec.gov citations (Text 
 - Weaviate must be running before the app: `docker compose up -d weaviate`.
 - Start the app from `backend/` (`cd backend && uv run uvicorn app:app --reload --port 8000`): `DATA_PATH` defaults to the relative path `../data/sec_filings`.
 - The first start embeds every filing not yet in Weaviate (several minutes locally, hours on a CPU-only VM).
-- `LLM_PROVIDER=local` switches from Claude to an OpenAI-compatible server (Ollama/vLLM); `LOG_LEVEL=DEBUG` logs every query, tool call and ranked search result.
-- `scripts/download_filings.py` needs `EDGAR_IDENTITY="Name email"` (SEC requirement).
+- `docker compose up -d --build` runs the whole system (Weaviate, app, vLLM serving Qwen3-30B-A3B) and needs an NVIDIA GPU. The app defaults to `LLM_PROVIDER=local` (OpenAI-compatible server, `LOCAL_LLM_BASE_URL`); `LLM_PROVIDER=anthropic` uses Claude, only the evaluation's reference. `LOG_LEVEL=DEBUG` logs every query, tool call and ranked search result.
+- `scripts/download_filings.py` and `build_facts.py` identify to SEC as `DEFAULT_IDENTITY` (project author) unless `EDGAR_IDENTITY` is set.
 
 
 

@@ -365,9 +365,9 @@ class TestConfig:
         assert test_config.MAX_RESULTS == max_results
 
 
-def test_llm_provider_defaults_to_anthropic():
+def test_llm_provider_defaults_to_local():
     fresh = load_fresh_config_class()()
-    assert fresh.LLM_PROVIDER == "anthropic"
+    assert fresh.LLM_PROVIDER == "local"
     assert fresh.LOCAL_LLM_BASE_URL == "http://localhost:11434/v1"
     assert fresh.LOCAL_LLM_MODEL == "qwen3:8b"
 

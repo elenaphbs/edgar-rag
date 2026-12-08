@@ -3,7 +3,7 @@ Download S&P 500 companies' latest 10-K (most recent fiscal year) + latest 10-Q 
 saved as Markdown + metadata JSON, ready for a RAG pipeline.
 
 Usage:
-    export EDGAR_IDENTITY="Your Name your_email@example.com"   # SEC requires name + email
+    export EDGAR_IDENTITY="Your Name your_email@example.com"   # optional: defaults to DEFAULT_IDENTITY
     uv run python scripts/download_filings.py --manifest data/manifest.csv   # the 60 filings of the evaluation
     uv run python scripts/download_filings.py            # top 10 by market cap (default), latest filings
     uv run python scripts/download_filings.py --top 0    # all companies
@@ -36,6 +36,9 @@ from tqdm import tqdm
 from edgar import Company, get_by_accession_number, set_identity
 
 OUT = Path("data/sec_filings")
+# SEC requires automated clients to identify themselves (name + email). The project author's
+# identity is the default so the corpus can be downloaded without setup; EDGAR_IDENTITY overrides it.
+DEFAULT_IDENTITY = "Yanyan Wang yanyan3.wang@gmail.com"
 WIKI_URL = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
 
 
@@ -176,10 +179,7 @@ def main():
         print(f"Wrote {write_manifest(args.write_manifest)} filings to {args.write_manifest}")
         return
 
-    identity = os.environ.get("EDGAR_IDENTITY")
-    if not identity:
-        raise SystemExit('Set EDGAR_IDENTITY first, e.g. export EDGAR_IDENTITY="Your Name you@example.com"')
-    set_identity(identity)
+    set_identity(os.environ.get("EDGAR_IDENTITY") or DEFAULT_IDENTITY)
 
     OUT.mkdir(parents=True, exist_ok=True)
     if args.manifest:

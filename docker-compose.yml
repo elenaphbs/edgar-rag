@@ -1,3 +1,5 @@
+# The whole system on one machine with an NVIDIA GPU (needs the NVIDIA Container Toolkit):
+#   docker compose up -d --build
 name: edgar-rag
 services:
   weaviate:
@@ -16,21 +18,60 @@ services:
       - weaviate_data:/var/lib/weaviate
     restart: unless-stopped
 
+  # Serves the LLM (OpenAI-compatible API) on the GPU
+  vllm:
+    image: vllm/vllm-openai:latest
+    command:
+      # Mixture of experts: 30B parameters, ~3B active per token, 4-bit AWQ (18.1 GB), so it
+      # fits a 24 GB NVIDIA L4. The 2507 Instruct model has no thinking mode.
+      - "cyankiwi/Qwen3-30B-A3B-Instruct-2507-AWQ-4bit"
+      - "--served-model-name=qwen3-30b-a3b"
+      # 16384 needs 1.5 GiB of KV cache, 0.01 GiB more than is left on the L4; prompts here are under 4k tokens
+      - "--max-model-len=8192"
+      - "--gpu-memory-utilization=0.92"
+      - "--enable-auto-tool-choice"
+      - "--tool-call-parser=hermes"
+    ipc: host
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 120s
+    restart: unless-stopped
+
   app:
     build: .
     ports:
       - "8000:8000"
-    env_file: .env
+    env_file:
+      - path: .env   # optional overrides, see .env.example
+        required: false
     environment:
       WEAVIATE_HOST: weaviate
       DATA_PATH: /app/data/sec_filings
+      LLM_PROVIDER: local
+      LOCAL_LLM_BASE_URL: http://vllm:8000/v1
+      LOCAL_LLM_MODEL: qwen3-30b-a3b
     volumes:
       # Downloaded from SEC EDGAR on the first start (scripts/docker_start.sh)
       - filings:/app/data
       - ./evals/results:/app/evals/results
       - hf_cache:/root/.cache/huggingface
     depends_on:
-      - weaviate
+      weaviate:
+        condition: service_started
+      vllm:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

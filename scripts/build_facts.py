@@ -3,7 +3,7 @@ Build data/financial_facts.json: standard financial figures (backend/financial_f
 METRICS) of the filings in the knowledge base, from SEC's XBRL company facts, each
 linked to the table chunk that prints it (for the citation link).
 
-    export EDGAR_IDENTITY="Name email"      # SEC requires it, as for download_filings.py
+    export EDGAR_IDENTITY="Name email"      # optional, as for download_filings.py
     uv run python scripts/build_facts.py            # download (cached) and build
     uv run python scripts/build_facts.py --report   # plus: coverage of the evaluation's figures
 
@@ -26,6 +26,7 @@ sys.path.append(os.path.join(ROOT, "scripts"))
 from citation import md_to_plain  # noqa: E402
 from config import config  # noqa: E402
 from document_processor import DocumentProcessor  # noqa: E402
+from download_filings import DEFAULT_IDENTITY  # noqa: E402
 from financial_facts import (FinancialFactStore, extract_facts, format_fact,  # noqa: E402
                              pick_chunk, table_values, value_fragment, value_positions)
 
@@ -44,9 +45,7 @@ def company_facts(ticker: str, cik: int) -> dict:
     """Company facts JSON, downloaded once and cached"""
     path = os.path.join(DATA, "xbrl", f"{ticker}_{cik}.json")
     if not os.path.exists(path):
-        identity = os.environ.get("EDGAR_IDENTITY")
-        if not identity:
-            raise SystemExit('Set EDGAR_IDENTITY first, e.g. export EDGAR_IDENTITY="Your Name you@example.com"')
+        identity = os.environ.get("EDGAR_IDENTITY") or DEFAULT_IDENTITY
         request = urllib.request.Request(FACTS_URL.format(cik=cik), headers={"User-Agent": identity})
         with urllib.request.urlopen(request, timeout=60) as response:
             body = response.read()

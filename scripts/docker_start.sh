@@ -8,11 +8,6 @@ cd /app
 # Written only when the download finished, so an interrupted download resumes on the next start
 DONE=data/.download_complete
 if [ ! -f "$DONE" ]; then
-    if [ -z "$EDGAR_IDENTITY" ]; then
-        echo 'EDGAR_IDENTITY is not set. SEC EDGAR requires a name and email to download filings:' >&2
-        echo 'add EDGAR_IDENTITY="Your Name your_email@example.com" to .env and start again.' >&2
-        exit 1
-    fi
     echo "Downloading the filings listed in manifest.csv from SEC EDGAR..."
     uv run --no-sync python scripts/download_filings.py --manifest manifest.csv
     echo "Building financial facts from SEC XBRL data..."

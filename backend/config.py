@@ -17,9 +17,9 @@ class Config:
     ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
     ANTHROPIC_MODEL: str = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
 
-    # Which LLM answers: "anthropic" (Claude API) or "local" (a self-hosted model,
-    # e.g. Qwen, behind an OpenAI-compatible server such as Ollama or vLLM)
-    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "anthropic")
+    # Which LLM answers: "local" (a self-hosted model, e.g. Qwen, behind an OpenAI-compatible
+    # server such as vLLM or Ollama) or "anthropic" (Claude API, the evaluation's reference)
+    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "local")
     LOCAL_LLM_BASE_URL: str = os.getenv("LOCAL_LLM_BASE_URL", "http://localhost:11434/v1")
     LOCAL_LLM_MODEL: str = os.getenv("LOCAL_LLM_MODEL", "qwen3:8b")
     # Optional: "none" turns off the local model's thinking (faster); unset = model default

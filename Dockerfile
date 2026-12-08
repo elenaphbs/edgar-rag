@@ -14,7 +14,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY backend ./backend
 COPY frontend ./frontend
 COPY scripts ./scripts
-COPY evals/questions.json ./evals/questions.json
+COPY evals/questions.json evals/test_questions.json ./evals/
 # The filings to download on the first start (the data itself is not in the image)
 COPY data/manifest.csv ./manifest.csv
 
